@@ -1,0 +1,149 @@
+import { useMemo, useState } from 'react';
+import { Check, Copy, Download, X } from 'lucide-react';
+import {
+  exportCssVariables,
+  exportTailwindV4,
+  exportW3cJson,
+} from '../lib/exporters';
+import { generateDesignSystem } from '../lib/tokens';
+import { useTokenStore } from '../store/useTokenStore';
+
+type ExportFormat = 'css' | 'tailwind' | 'json';
+
+const FORMATS: Array<{ id: ExportFormat; label: string; ext: string }> = [
+  { id: 'css', label: 'CSS Variables', ext: 'tokens.css' },
+  { id: 'tailwind', label: 'Tailwind v4 @theme', ext: 'theme.css' },
+  { id: 'json', label: 'W3C / Figma JSON', ext: 'tokens.json' },
+];
+
+export function ExportModal() {
+  const { config, exportOpen, setExportOpen } = useTokenStore();
+  const [format, setFormat] = useState<ExportFormat>('css');
+  const [copied, setCopied] = useState(false);
+
+  const system = useMemo(() => generateDesignSystem(config), [config]);
+
+  const code = useMemo(() => {
+    switch (format) {
+      case 'css':
+        return exportCssVariables(config, system, true);
+      case 'tailwind':
+        return exportTailwindV4(config, system);
+      case 'json':
+        return exportW3cJson(config, system);
+    }
+  }, [config, system, format]);
+
+  if (!exportOpen) return null;
+
+  const activeMeta = FORMATS.find((f) => f.id === format)!;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  };
+
+  const handleDownload = () => {
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${config.name.toLowerCase().replace(/\s+/g, '-')}-${activeMeta.ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Export Design Tokens"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+      onClick={() => setExportOpen(false)}
+    >
+      <div
+        className="w-full max-w-3xl max-h-[85vh] bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-5 py-4 border-b border-zinc-800 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold text-zinc-100">
+              Export Design Tokens
+            </h2>
+            <p className="text-xs text-zinc-400">
+              Production-ready tokens for {config.name}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setExportOpen(false)}
+            aria-label="Close export modal"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Format Tabs & Actions */}
+        <div className="px-5 py-3 border-b border-zinc-800/80 bg-zinc-900/40 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5">
+            {FORMATS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFormat(f.id)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                  format === f.id
+                    ? 'bg-zinc-800 text-zinc-50'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleDownload}
+              className="h-8 px-3 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="h-8 px-3 rounded-lg bg-zinc-100 text-zinc-950 hover:bg-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy Code</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Code Viewer */}
+        <pre className="flex-1 overflow-auto studio-scroll p-5 text-xs leading-relaxed text-zinc-300 font-mono bg-zinc-950 m-0">
+          <code>{code}</code>
+        </pre>
+      </div>
+    </div>
+  );
+}
