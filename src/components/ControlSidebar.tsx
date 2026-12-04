@@ -18,12 +18,14 @@ import {
   type HarmonyMode,
 } from '../lib/tokens';
 import {
+  DEFAULT_BRAND_NAME,
   FONT_OPTIONS,
   THEME_PRESETS,
   TYPE_RATIOS,
   useTokenStore,
 } from '../store/useTokenStore';
 import { ImagePaletteExtractor } from './ImagePaletteExtractor';
+import { VibeMixer } from './VibeMixer';
 
 const HARMONIES: Array<{ id: HarmonyMode; label: string }> = [
   { id: 'analogous', label: 'Analogous' },
@@ -43,6 +45,8 @@ export function ControlSidebar() {
   const {
     config,
     savedThemes,
+    brandName,
+    setBrandName,
     updateConfig,
     applyPreset,
     saveCurrentTheme,
@@ -144,6 +148,34 @@ export function ControlSidebar() {
         </button>
       </div>
       <div className="flex-1 overflow-y-auto studio-scroll p-4 space-y-6">
+        {/* Brand Name */}
+        <section>
+          <div className="flex items-center justify-between mb-2 gap-2">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
+              <Pencil className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
+              Brand Name
+            </h2>
+            {brandName !== DEFAULT_BRAND_NAME && (
+              <button
+                type="button"
+                onClick={() => setBrandName(DEFAULT_BRAND_NAME)}
+                className="text-[11px] font-medium text-stone-400 hover:text-stone-700 dark:text-zinc-500 dark:hover:text-zinc-200 transition-colors cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <input
+            type="text"
+            value={brandName}
+            onChange={(e) => setBrandName(e.target.value)}
+            placeholder={DEFAULT_BRAND_NAME}
+            maxLength={32}
+            aria-label="Brand name"
+            className="w-full px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-800 bg-stone-50/80 dark:bg-zinc-900/70 text-xs text-stone-900 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-stone-300 dark:focus:ring-zinc-700"
+          />
+        </section>
+
         {/* Compact Presets Dropdown + Local Saved Themes */}
         <section>
           <div className="flex items-center justify-between mb-2 gap-2">
@@ -424,6 +456,11 @@ export function ControlSidebar() {
 
         {/* Extract Theme from Logo / Image */}
         <ImagePaletteExtractor />
+
+        <hr className="border-stone-200 dark:border-zinc-800/80" />
+
+        {/* Mood & Vibe Mixer */}
+        <VibeMixer />
 
         <hr className="border-stone-200 dark:border-zinc-800/80" />
 

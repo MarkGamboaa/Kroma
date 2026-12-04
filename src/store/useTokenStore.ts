@@ -169,6 +169,19 @@ export interface SavedTheme {
 
 const APP_THEME_STORAGE_KEY = 'kroma-app-theme';
 const SAVED_THEMES_STORAGE_KEY = 'kroma-saved-themes';
+const BRAND_NAME_STORAGE_KEY = 'kroma-brand-name';
+export const DEFAULT_BRAND_NAME = 'Northstar';
+
+function loadInitialBrandName(): string {
+  if (typeof window === 'undefined') return DEFAULT_BRAND_NAME;
+  try {
+    const saved = window.localStorage.getItem(BRAND_NAME_STORAGE_KEY);
+    if (saved && saved.trim()) return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_BRAND_NAME;
+}
 
 function loadSavedThemes(): SavedTheme[] {
   if (typeof window === 'undefined') return [];
@@ -236,6 +249,7 @@ interface TokenStudioState {
   appTheme: AppTheme;
   config: ThemeConfig;
   savedThemes: SavedTheme[];
+  brandName: string;
   brandLogo: BrandLogo | null;
   previewMode: PreviewMode;
   activeTab: PreviewTab;
@@ -244,6 +258,7 @@ interface TokenStudioState {
   past: ThemeConfig[];
   setAppTheme: (theme: AppTheme) => void;
   toggleAppTheme: () => void;
+  setBrandName: (name: string) => void;
   setBrandLogo: (logo: BrandLogo | null) => void;
   saveCurrentTheme: (name: string) => void;
   renameSavedTheme: (id: string, name: string) => void;
@@ -334,6 +349,7 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   appTheme: getInitialAppTheme(),
   config: getInitialConfig(),
   savedThemes: loadSavedThemes(),
+  brandName: loadInitialBrandName(),
   brandLogo: null,
   previewMode: 'light',
   activeTab: 'components',
@@ -344,6 +360,16 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   setAppTheme: (appTheme) => set({ appTheme }),
   toggleAppTheme: () =>
     set((state) => ({ appTheme: state.appTheme === 'dark' ? 'light' : 'dark' })),
+  setBrandName: (brandName) => {
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(BRAND_NAME_STORAGE_KEY, brandName);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    set({ brandName });
+  },
   setBrandLogo: (brandLogo) => set({ brandLogo }),
 
   saveCurrentTheme: (rawName) =>

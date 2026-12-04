@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -9,6 +9,7 @@ import {
   Layers,
   LayoutTemplate,
   Mail,
+  Pencil,
   Search,
   ShieldAlert,
   Sparkles,
@@ -20,7 +21,7 @@ import type {
   SemanticTokens,
   ThemeConfig,
 } from '../../lib/tokens';
-import { useTokenStore } from '../../store/useTokenStore';
+import { DEFAULT_BRAND_NAME, useTokenStore } from '../../store/useTokenStore';
 
 export type PreviewTemplateId = 'website' | 'dashboard' | 'uikit';
 
@@ -139,9 +140,21 @@ function WebsitePreview({
   system: GeneratedSystem;
   semantic: SemanticTokens;
 }) {
+  const brandName = useTokenStore((s) => s.brandName);
+  const setBrandName = useTokenStore((s) => s.setBrandName);
   const brandLogo = useTokenStore((s) => s.brandLogo);
+  const [editingBrand, setEditingBrand] = useState(false);
+  const [brandDraft, setBrandDraft] = useState('');
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+
+  const activeBrand = brandName.trim() || DEFAULT_BRAND_NAME;
+  const brandInitial = activeBrand.charAt(0).toUpperCase();
+
+  const commitBrandEdit = () => {
+    setBrandName(brandDraft.trim() || DEFAULT_BRAND_NAME);
+    setEditingBrand(false);
+  };
 
   const pad = Math.round(20 * config.spacingScale);
   const gap = Math.round(16 * config.spacingScale);
@@ -169,7 +182,7 @@ function WebsitePreview({
           {brandLogo ? (
             <img
               src={brandLogo.url}
-              alt={brandLogo.name}
+              alt={activeBrand}
               className="w-7 h-7 object-contain shrink-0"
               style={{ borderRadius: 'var(--ts-radius-sm)' }}
             />
@@ -184,18 +197,55 @@ function WebsitePreview({
                 fontSize: `${tSm.rem}rem`,
               }}
             >
-              N
+              {brandInitial}
             </span>
           )}
-          <span
-            className="font-bold tracking-tight"
-            style={{
-              fontFamily: 'var(--ts-font-display)',
-              fontSize: `${tBase.rem}rem`,
-            }}
-          >
-            {brandLogo ? brandLogo.name : 'Northstar'}
-          </span>
+          {editingBrand ? (
+            <input
+              type="text"
+              value={brandDraft}
+              onChange={(e) => setBrandDraft(e.target.value)}
+              onBlur={commitBrandEdit}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  commitBrandEdit();
+                } else if (e.key === 'Escape') {
+                  setEditingBrand(false);
+                }
+              }}
+              maxLength={32}
+              autoFocus
+              aria-label="Edit brand name"
+              className="w-32 sm:w-40 px-1.5 py-0.5 font-bold tracking-tight outline-none"
+              style={{
+                fontFamily: 'var(--ts-font-display)',
+                fontSize: `${tBase.rem}rem`,
+                color: semantic.textPrimary,
+                backgroundColor: semantic.surfaceSubtle,
+                border: `1px solid ${semantic.borderStrong}`,
+                borderRadius: 'var(--ts-radius-sm)',
+              }}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setBrandDraft(activeBrand);
+                setEditingBrand(true);
+              }}
+              title="Click to edit brand name"
+              className="group inline-flex items-center gap-1.5 font-bold tracking-tight cursor-pointer text-left"
+              style={{
+                fontFamily: 'var(--ts-font-display)',
+                fontSize: `${tBase.rem}rem`,
+                color: semantic.textPrimary,
+              }}
+            >
+              <span>{activeBrand}</span>
+              <Pencil className="w-3 h-3 opacity-0 group-hover:opacity-60 transition-opacity shrink-0" />
+            </button>
+          )}
         </div>
 
         <div
@@ -788,14 +838,24 @@ function DashboardPreview({
   system: GeneratedSystem;
   semantic: SemanticTokens;
 }) {
+  const brandName = useTokenStore((s) => s.brandName);
   const brandLogo = useTokenStore((s) => s.brandLogo);
+  const activeBrand = brandName.trim() || DEFAULT_BRAND_NAME;
+  const brandSlug =
+    activeBrand.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'northstar';
+
   const [billing, setBilling] = useState<'monthly' | 'annual'>('annual');
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifySlack, setNotifySlack] = useState(true);
   const [threshold, setThreshold] = useState(72);
-  const [workspaceName, setWorkspaceName] = useState('Northstar Studio');
-  const [billingEmail, setBillingEmail] = useState('billing@northstar.app');
+  const [workspaceName, setWorkspaceName] = useState(`${activeBrand} Studio`);
+  const [billingEmail, setBillingEmail] = useState(`billing@${brandSlug}.app`);
   const [region, setRegion] = useState('us-west');
+
+  useEffect(() => {
+    setWorkspaceName(`${activeBrand} Studio`);
+    setBillingEmail(`billing@${brandSlug}.app`);
+  }, [activeBrand, brandSlug]);
 
   const pad = Math.round(20 * config.spacingScale);
   const gap = Math.round(16 * config.spacingScale);
@@ -873,7 +933,7 @@ function DashboardPreview({
             {brandLogo && (
               <img
                 src={brandLogo.url}
-                alt={brandLogo.name}
+                alt={activeBrand}
                 className="w-8 h-8 object-contain shrink-0"
                 style={{ borderRadius: 'var(--ts-radius-sm)' }}
               />

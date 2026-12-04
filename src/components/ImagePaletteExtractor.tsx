@@ -17,12 +17,13 @@ import {
   type ExtractedSwatch,
   type ImageExtractionResult,
 } from '../lib/imageExtract';
-import { useTokenStore } from '../store/useTokenStore';
+import { DEFAULT_BRAND_NAME, useTokenStore } from '../store/useTokenStore';
 
 type AssignRole = 'primary' | 'accent';
 
 export function ImagePaletteExtractor() {
-  const { config, updateConfig, setBrandLogo } = useTokenStore();
+  const { config, brandName, updateConfig, setBrandName, setBrandLogo } =
+    useTokenStore();
 
   const [dragActive, setDragActive] = useState(false);
   const [extracting, setExtracting] = useState(false);
@@ -115,6 +116,13 @@ export function ImagePaletteExtractor() {
         url: result.previewUrl,
         name: result.brandLabel,
       });
+
+      if (
+        result.brandLabel !== 'Your Brand' &&
+        (!brandName.trim() || brandName === DEFAULT_BRAND_NAME)
+      ) {
+        setBrandName(result.brandLabel);
+      }
     } catch (err) {
       setExtractError(
         err instanceof Error ? err.message : 'Failed to read colors from image.'

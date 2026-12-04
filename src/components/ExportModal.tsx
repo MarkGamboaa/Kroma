@@ -1,5 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BookOpen, Check, ChevronDown, Copy, Download, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Columns2,
+  Copy,
+  Download,
+  Image as ImageIcon,
+  Moon,
+  Sun,
+  X,
+} from 'lucide-react';
+import {
+  canvasToPngBlob,
+  renderBrandSheet,
+} from '../lib/brandSheet';
 import {
   exportCssVariables,
   exportScss,
@@ -7,14 +22,19 @@ import {
   exportTailwindV4,
   exportW3cJson,
 } from '../lib/exporters';
+import { loadFont } from '../lib/fonts';
 import {
   generateDesignSystem,
   type GeneratedSystem,
   type ThemeConfig,
 } from '../lib/tokens';
-import { useTokenStore } from '../store/useTokenStore';
+import {
+  ALL_FONTS,
+  DEFAULT_BRAND_NAME,
+  useTokenStore,
+} from '../store/useTokenStore';
 
-type ExportFormat = 'css' | 'tailwind' | 'shadcn' | 'scss' | 'json';
+type ExportFormat = 'css' | 'tailwind' | 'shadcn' | 'scss' | 'json' | 'sheet';
 
 const FORMATS: Array<{ id: ExportFormat; label: string; ext: string }> = [
   { id: 'css', label: 'CSS Variables', ext: 'tokens.css' },
@@ -22,6 +42,7 @@ const FORMATS: Array<{ id: ExportFormat; label: string; ext: string }> = [
   { id: 'shadcn', label: 'shadcn/ui', ext: 'shadcn.css' },
   { id: 'scss', label: 'SCSS', ext: 'tokens.scss' },
   { id: 'json', label: 'W3C / Figma JSON', ext: 'tokens.json' },
+  { id: 'sheet', label: 'Brand Sheet PNG', ext: 'brand-sheet.png' },
 ];
 
 interface FormatGuide {
@@ -31,7 +52,7 @@ interface FormatGuide {
 }
 
 function getFormatGuide(
-  format: ExportFormat,
+  format: Exclude<ExportFormat, 'sheet'>,
   config: ThemeConfig,
   system: GeneratedSystem
 ): FormatGuide {
@@ -95,21 +116,81 @@ function getFormatGuide(
 }
 
 export function ExportModal() {
-  const { config, exportOpen, setExportOpen } = useTokenStore();
+  const { config, brandName, brandLogo, appTheme, exportOpen, setExportOpen } =
+    useTokenStore();
   const [format, setFormat] = useState<ExportFormat>('css');
   const [copied, setCopied] = useState(false);
   const [showGuide, setShowGuide] = useState(true);
+  const [sheetMode, setSheetMode] = useState<'light' | 'dark'>(appTheme);
+  const [sheetTitle, setSheetTitle] = useState('');
+  const [downloadingPng, setDownloadingPng] = useState(false);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
 
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const downloadMenuRef = useRef<HTMLDivElement>(null);
   const system = useMemo(() => generateDesignSystem(config), [config]);
 
   useEffect(() => {
     if (!exportOpen) return;
+    setSheetMode(appTheme);
+    const customBrand = brandName.trim();
+    const defaultTitle =
+      customBrand && customBrand !== DEFAULT_BRAND_NAME
+        ? customBrand
+        : brandLogo?.name && brandLogo.name !== 'Your Brand'
+          ? brandLogo.name
+          : config.name;
+    setSheetTitle(defaultTitle);
+    setDownloadMenuOpen(false);
+  }, [exportOpen, appTheme, brandName, brandLogo?.name, config.name]);
+
+  useEffect(() => {
+    if (!downloadMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        downloadMenuRef.current &&
+        !downloadMenuRef.current.contains(e.target as Node)
+      ) {
+        setDownloadMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [downloadMenuOpen]);
+
+  useEffect(() => {
+    if (!exportOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setExportOpen(false);
+      if (e.key !== 'Escape') return;
+      if (downloadMenuOpen) {
+        setDownloadMenuOpen(false);
+        return;
+      }
+      setExportOpen(false);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [exportOpen, setExportOpen]);
+  }, [exportOpen, downloadMenuOpen, setExportOpen]);
+
+  useEffect(() => {
+    if (!exportOpen || format !== 'sheet' || !canvasRef.current) return;
+    for (const f of [config.displayFont, config.bodyFont, config.monoFont]) {
+      loadFont(f, ALL_FONTS);
+    }
+    let cancelled = false;
+    void renderBrandSheet(canvasRef.current, {
+      config,
+      system,
+      sheetMode,
+      brandTitle: sheetTitle.trim() || config.name,
+      brandLogo,
+    }).then(() => {
+      if (cancelled) return;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [exportOpen, format, config, system, sheetMode, sheetTitle, brandLogo]);
 
   const code = useMemo(() => {
     switch (format) {
@@ -123,19 +204,119 @@ export function ExportModal() {
         return exportScss(config, system);
       case 'json':
         return exportW3cJson(config, system);
+      case 'sheet':
+        return '';
     }
   }, [config, system, format]);
 
   const guide = useMemo(
-    () => getFormatGuide(format, config, system),
+    () =>
+      format === 'sheet'
+        ? null
+        : getFormatGuide(format, config, system),
     [format, config, system]
   );
 
   if (!exportOpen) return null;
 
   const activeMeta = FORMATS.find((f) => f.id === format)!;
+  const slug = (sheetTitle || config.name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'kroma';
+
+  const downloadCanvasAsPng = async (
+    canvas: HTMLCanvasElement,
+    filename: string
+  ) => {
+    const blob = await canvasToPngBlob(canvas);
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    } else {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = filename;
+      a.click();
+    }
+  };
+
+  const handleDownloadCode = () => {
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}-${activeMeta.ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadSheetOption = async (target: 'light' | 'dark' | 'both') => {
+    if (downloadingPng) return;
+    setDownloadMenuOpen(false);
+    setDownloadingPng(true);
+    try {
+      const offscreen = document.createElement('canvas');
+      const title = sheetTitle.trim() || config.name;
+
+      if (target === 'light' || target === 'both') {
+        await renderBrandSheet(offscreen, {
+          config,
+          system,
+          sheetMode: 'light',
+          brandTitle: title,
+          brandLogo,
+        });
+        await downloadCanvasAsPng(offscreen, `${slug}-brand-sheet-light.png`);
+      }
+
+      if (target === 'both') {
+        await new Promise((r) => setTimeout(r, 180));
+      }
+
+      if (target === 'dark' || target === 'both') {
+        await renderBrandSheet(offscreen, {
+          config,
+          system,
+          sheetMode: 'dark',
+          brandTitle: title,
+          brandLogo,
+        });
+        await downloadCanvasAsPng(offscreen, `${slug}-brand-sheet-dark.png`);
+      }
+    } finally {
+      setDownloadingPng(false);
+    }
+  };
 
   const handleCopy = async () => {
+    if (format === 'sheet' && canvasRef.current) {
+      try {
+        const blob = await canvasToPngBlob(canvasRef.current);
+        if (
+          blob &&
+          typeof ClipboardItem !== 'undefined' &&
+          navigator.clipboard &&
+          typeof navigator.clipboard.write === 'function'
+        ) {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob }),
+          ]);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1800);
+          return;
+        }
+      } catch {
+        // Fallback to PNG download if clipboard image write is blocked
+      }
+      await downloadSheetOption(sheetMode);
+      return;
+    }
+
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
@@ -144,16 +325,6 @@ export function ExportModal() {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     }
-  };
-
-  const handleDownload = () => {
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${config.name.toLowerCase().replace(/\s+/g, '-')}-${activeMeta.ext}`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   return (
@@ -165,7 +336,9 @@ export function ExportModal() {
       onClick={() => setExportOpen(false)}
     >
       <div
-        className="w-full max-w-3xl max-h-[88vh] bg-white dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className={`w-full ${
+          format === 'sheet' ? 'max-w-4xl' : 'max-w-3xl'
+        } max-h-[90vh] bg-white dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-[max-width] duration-150`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -197,29 +370,87 @@ export function ExportModal() {
                 type="button"
                 onClick={() => setFormat(f.id)}
                 aria-pressed={format === f.id}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
                   format === f.id
                     ? 'bg-white dark:bg-zinc-800 text-stone-900 dark:text-zinc-50 shadow-xs'
                     : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
                 }`}
               >
-                {f.label}
+                {f.id === 'sheet' && <ImageIcon className="w-3.5 h-3.5" />}
+                <span>{f.label}</span>
               </button>
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {format === 'sheet' ? (
+              <div ref={downloadMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setDownloadMenuOpen((o) => !o)}
+                  disabled={downloadingPng}
+                  aria-haspopup="menu"
+                  aria-expanded={downloadMenuOpen}
+                  className="h-8 px-3 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white disabled:opacity-50 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{downloadingPng ? 'Exporting...' : 'Download PNG'}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 transition-transform duration-150 ${
+                      downloadMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {downloadMenuOpen && (
+                  <div
+                    role="menu"
+                    aria-label="Download PNG options"
+                    className="absolute left-0 mt-1.5 w-48 z-50 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl p-1 space-y-0.5"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void downloadSheetOption('light')}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Sun className="w-3.5 h-3.5" />
+                      <span>Light mode</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void downloadSheetOption('dark')}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Moon className="w-3.5 h-3.5" />
+                      <span>Dark mode</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => void downloadSheetOption('both')}
+                      className="w-full px-2.5 py-2 rounded-lg text-xs font-medium text-stone-700 dark:text-zinc-200 hover:bg-stone-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
+                    >
+                      <Columns2 className="w-3.5 h-3.5" />
+                      <span>Both (Light &amp; Dark)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleDownloadCode}
+                className="h-8 px-3 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={handleDownload}
-              className="h-8 px-3 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white text-xs font-medium flex items-center gap-1.5 cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCopy}
+              onClick={() => void handleCopy()}
               className="h-8 px-3 rounded-lg bg-stone-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-stone-800 dark:hover:bg-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? (
@@ -230,59 +461,131 @@ export function ExportModal() {
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copy</span>
+                  <span>{format === 'sheet' ? 'Copy PNG' : 'Copy'}</span>
                 </>
               )}
             </button>
           </div>
         </div>
 
-        {/* Per-Format Usage Instructions */}
-        <div className="border-b border-stone-200 dark:border-zinc-800/80 bg-stone-50/90 dark:bg-zinc-900/50">
-          <button
-            type="button"
-            onClick={() => setShowGuide((v) => !v)}
-            aria-expanded={showGuide}
-            className="w-full px-5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-stone-100/70 dark:hover:bg-zinc-900/80 transition-colors cursor-pointer"
-          >
-            <span className="inline-flex items-center gap-2 text-xs font-semibold text-stone-800 dark:text-zinc-200">
-              <BookOpen className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400" />
-              <span>{guide.title}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-zinc-400">
-              <span>{showGuide ? 'Hide' : 'Show'}</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 transition-transform ${
-                  showGuide ? 'rotate-180' : ''
-                }`}
-              />
-            </span>
-          </button>
+        {format === 'sheet' ? (
+          <>
+            {/* Brand Sheet Controls */}
+            <div className="px-5 py-3 border-b border-stone-200 dark:border-zinc-800/80 bg-stone-50/90 dark:bg-zinc-900/50 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 flex-1 min-w-[200px]">
+                <label className="flex items-center gap-2 text-xs text-stone-600 dark:text-zinc-300 flex-1 max-w-xs">
+                  <span className="shrink-0 font-medium">Brand title</span>
+                  <input
+                    type="text"
+                    value={sheetTitle}
+                    onChange={(e) => setSheetTitle(e.target.value)}
+                    placeholder={config.name}
+                    className="flex-1 min-w-0 bg-white dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 rounded-md px-2.5 py-1 text-xs text-stone-900 dark:text-zinc-100 focus:outline-none focus:border-stone-400 dark:focus:border-zinc-600"
+                  />
+                </label>
+              </div>
 
-          {showGuide && (
-            <div className="px-5 pb-3.5 pt-1 space-y-2.5">
-              <ol className="space-y-1.5 text-xs text-stone-600 dark:text-zinc-300 leading-relaxed list-none m-0 p-0">
-                {guide.steps.map((step, i) => (
-                  <li key={step} className="flex items-start gap-2.5">
-                    <span className="w-4 h-4 rounded-full bg-stone-200 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200 text-[10px] font-semibold inline-flex items-center justify-center shrink-0 mt-0.5">
-                      {i + 1}
-                    </span>
-                    <span>{step}</span>
-                  </li>
-                ))}
-              </ol>
+              <div className="flex items-center gap-3">
+                <div
+                  role="group"
+                  aria-label="Brand sheet appearance"
+                  className="flex items-center bg-stone-200/70 dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 rounded-lg p-0.5"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSheetMode('light')}
+                    aria-pressed={sheetMode === 'light'}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                      sheetMode === 'light'
+                        ? 'bg-white text-stone-900 shadow-xs'
+                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    <Sun className="w-3 h-3" />
+                    <span>Light sheet</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSheetMode('dark')}
+                    aria-pressed={sheetMode === 'dark'}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                      sheetMode === 'dark'
+                        ? 'bg-stone-900 dark:bg-zinc-800 text-white shadow-xs'
+                        : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
+                    }`}
+                  >
+                    <Moon className="w-3 h-3" />
+                    <span>Dark sheet</span>
+                  </button>
+                </div>
 
-              <div className="rounded-lg bg-stone-200/60 dark:bg-zinc-950/70 border border-stone-200 dark:border-zinc-800 px-3 py-2 text-[11px] font-mono text-stone-700 dark:text-zinc-300 overflow-x-auto whitespace-nowrap">
-                {guide.example}
+                <span className="hidden sm:inline text-[11px] font-mono text-stone-500 dark:text-zinc-400">
+                  1600 x 1000 PNG
+                </span>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* Code Viewer */}
-        <pre className="flex-1 min-h-[200px] overflow-auto studio-scroll p-5 text-xs leading-relaxed text-stone-200 dark:text-zinc-300 font-mono bg-[#1c1e24] dark:bg-[#14161a] m-0">
-          <code>{code}</code>
-        </pre>
+            {/* Live Brand Sheet Canvas Preview */}
+            <div className="flex-1 overflow-auto studio-scroll p-4 sm:p-5 bg-stone-100 dark:bg-zinc-900/60">
+              <canvas
+                ref={canvasRef}
+                aria-label="Generated Brand Style Sheet PNG preview"
+                className="w-full h-auto rounded-xl border border-stone-200 dark:border-zinc-800 shadow-lg block"
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            {/* Per-Format Usage Instructions */}
+            {guide && (
+              <div className="border-b border-stone-200 dark:border-zinc-800/80 bg-stone-50/90 dark:bg-zinc-900/50">
+                <button
+                  type="button"
+                  onClick={() => setShowGuide((v) => !v)}
+                  aria-expanded={showGuide}
+                  className="w-full px-5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-stone-100/70 dark:hover:bg-zinc-900/80 transition-colors cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-stone-800 dark:text-zinc-200">
+                    <BookOpen className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400" />
+                    <span>{guide.title}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-zinc-400">
+                    <span>{showGuide ? 'Hide' : 'Show'}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${
+                        showGuide ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {showGuide && (
+                  <div className="px-5 pb-3.5 pt-1 space-y-2.5">
+                    <ol className="space-y-1.5 text-xs text-stone-600 dark:text-zinc-300 leading-relaxed list-none m-0 p-0">
+                      {guide.steps.map((step, i) => (
+                        <li key={step} className="flex items-start gap-2.5">
+                          <span className="w-4 h-4 rounded-full bg-stone-200 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200 text-[10px] font-semibold inline-flex items-center justify-center shrink-0 mt-0.5">
+                            {i + 1}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <div className="rounded-lg bg-stone-200/60 dark:bg-zinc-950/70 border border-stone-200 dark:border-zinc-800 px-3 py-2 text-[11px] font-mono text-stone-700 dark:text-zinc-300 overflow-x-auto whitespace-nowrap">
+                      {guide.example}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Code Viewer */}
+            <pre className="flex-1 min-h-[200px] overflow-auto studio-scroll p-5 text-xs leading-relaxed text-stone-200 dark:text-zinc-300 font-mono bg-[#1c1e24] dark:bg-[#14161a] m-0">
+              <code>{code}</code>
+            </pre>
+          </>
+        )}
       </div>
     </div>
   );
