@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   ChevronDown,
-  Code2,
   Columns2,
+  Download,
   Link2,
   Menu,
   Moon,
@@ -305,9 +305,8 @@ export function TopBar() {
           onClick={() => setExportOpen(true)}
           className="h-8 px-3 rounded-lg bg-stone-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-stone-800 dark:hover:bg-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
         >
-          <Code2 className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Export Tokens</span>
-          <span className="sm:hidden">Export</span>
+          <Download className="w-3.5 h-3.5" />
+          <span>Export</span>
         </button>
       </div>
     </header>

@@ -331,7 +331,7 @@ export function ExportModal() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Export Design Tokens"
+      aria-label="Export"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/75 backdrop-blur-sm p-4"
       onClick={() => setExportOpen(false)}
     >
@@ -345,7 +345,7 @@ export function ExportModal() {
         <div className="px-5 py-4 border-b border-stone-200 dark:border-zinc-800 flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-stone-900 dark:text-zinc-100">
-              Export Design Tokens
+              Export
             </h2>
             <p className="text-xs text-stone-500 dark:text-zinc-400">
               {config.name}
