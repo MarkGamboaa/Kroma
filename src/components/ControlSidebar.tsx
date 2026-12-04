@@ -17,12 +17,15 @@ import {
   resolveAccentHue,
   type HarmonyMode,
 } from '../lib/tokens';
+import { loadFont } from '../lib/fonts';
 import {
+  ALL_FONTS,
   FONT_OPTIONS,
   THEME_PRESETS,
   TYPE_RATIOS,
   useTokenStore,
 } from '../store/useTokenStore';
+import { HoverSelect, type HoverSelectGroup } from './HoverSelect';
 import { ImagePaletteExtractor } from './ImagePaletteExtractor';
 import { VibeMixer } from './VibeMixer';
 
@@ -46,6 +49,7 @@ export function ControlSidebar() {
     savedThemes,
     brandName,
     setBrandName,
+    setPreviewOverride,
     updateConfig,
     applyPreset,
     saveCurrentTheme,
@@ -617,48 +621,68 @@ export function ControlSidebar() {
             {FONT_ROLES.map(({ role, key, label }) => {
               const groups = FONT_OPTIONS[role];
               const value = config[key];
-              const listed = Object.values(groups).some((fonts) => fonts.includes(value));
+              const fontEntries = Object.entries(groups);
+              const listed = Object.values(groups).some((fonts) =>
+                fonts.includes(value)
+              );
+
+              const toFontFamily = (f: string) =>
+                key === 'monoFont'
+                  ? `"${f}", ui-monospace, monospace`
+                  : `"${f}", system-ui, sans-serif`;
+
+              const selectGroups: HoverSelectGroup[] = [
+                // Keep fonts from older share links selectable
+                ...(!listed
+                  ? [{ options: [{ value, label: value, fontFamily: toFontFamily(value) }] }]
+                  : []),
+                ...fontEntries.map(([groupLabel, fonts]) => ({
+                  label: groupLabel,
+                  options: fonts.map((f) => ({
+                    value: f,
+                    label: f,
+                    fontFamily: toFontFamily(f),
+                  })),
+                })),
+              ];
+
               return (
-                <label key={key} className="space-y-1">
-                  <span className="text-[11px] text-stone-500 dark:text-zinc-400 block">{label}</span>
-                  <select
-                    value={value}
-                    onChange={(e) => updateConfig({ [key]: e.target.value })}
-                    className="w-full bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-md px-2 py-1.5 text-xs text-stone-800 dark:text-zinc-200 focus:outline-none focus:border-stone-400 dark:focus:border-zinc-600"
-                  >
-                    {/* Keep fonts from older share links selectable */}
-                    {!listed && <option value={value}>{value}</option>}
-                    {Object.entries(groups).map(([group, fonts]) => (
-                      <optgroup key={group} label={group}>
-                        {fonts.map((f) => (
-                          <option key={f} value={f}>
-                            {f}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                </label>
+                <HoverSelect
+                  key={key}
+                  label={label}
+                  value={value}
+                  groups={selectGroups}
+                  onOpen={() => {
+                    for (const fonts of Object.values(groups)) {
+                      for (const f of fonts) {
+                        loadFont(f, ALL_FONTS);
+                      }
+                    }
+                  }}
+                  onPreview={(f) => setPreviewOverride(f ? { [key]: f } : null)}
+                  onChange={(f) => updateConfig({ [key]: f })}
+                />
               );
             })}
           </div>
 
-          <label className="space-y-1 block">
-            <span className="text-[11px] text-stone-500 dark:text-zinc-400 block">Scale Ratio</span>
-            <select
-              value={config.typeRatio}
-              onChange={(e) =>
-                updateConfig({ typeRatio: Number(e.target.value) })
-              }
-              className="w-full bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-md px-2 py-1.5 text-xs text-stone-800 dark:text-zinc-200 focus:outline-none focus:border-stone-400 dark:focus:border-zinc-600"
-            >
-              {TYPE_RATIOS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <HoverSelect
+            label="Heading Scale"
+            value={String(config.typeRatio)}
+            groups={[
+              {
+                options: TYPE_RATIOS.map((r) => ({
+                  value: String(r.value),
+                  label: r.label,
+                  description: r.description,
+                })),
+              },
+            ]}
+            onPreview={(v) =>
+              setPreviewOverride(v ? { typeRatio: Number(v) } : null)
+            }
+            onChange={(v) => updateConfig({ typeRatio: Number(v) })}
+          />
 
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs">

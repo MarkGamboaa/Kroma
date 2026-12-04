@@ -160,17 +160,33 @@ function PreviewPane({
 }
 
 export function PreviewCanvas() {
-  const { config, previewMode, activeTab } = useTokenStore();
+  const { config, previewOverride, previewMode, activeTab } = useTokenStore();
   const [productTemplate, setProductTemplate] =
     useState<PreviewTemplateId>('website');
 
-  const system = useMemo(() => generateDesignSystem(config), [config]);
+  const effectiveConfig = useMemo(
+    () => (previewOverride ? { ...config, ...previewOverride } : config),
+    [config, previewOverride]
+  );
+
+  const system = useMemo(
+    () => generateDesignSystem(effectiveConfig),
+    [effectiveConfig]
+  );
 
   useEffect(() => {
-    for (const f of [config.displayFont, config.bodyFont, config.monoFont]) {
+    for (const f of [
+      effectiveConfig.displayFont,
+      effectiveConfig.bodyFont,
+      effectiveConfig.monoFont,
+    ]) {
       loadFont(f, ALL_FONTS);
     }
-  }, [config.displayFont, config.bodyFont, config.monoFont]);
+  }, [
+    effectiveConfig.displayFont,
+    effectiveConfig.bodyFont,
+    effectiveConfig.monoFont,
+  ]);
 
   return (
     <main className="flex-1 overflow-y-auto studio-scroll bg-stone-100/80 dark:bg-zinc-950 p-4 sm:p-6 transition-colors">
@@ -178,7 +194,7 @@ export function PreviewCanvas() {
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-h-full items-stretch">
           <PreviewPane
             mode="light"
-            config={config}
+            config={effectiveConfig}
             system={system}
             activeTab={activeTab}
             productTemplate={productTemplate}
@@ -187,7 +203,7 @@ export function PreviewCanvas() {
           />
           <PreviewPane
             mode="dark"
-            config={config}
+            config={effectiveConfig}
             system={system}
             activeTab={activeTab}
             productTemplate={productTemplate}
@@ -198,7 +214,7 @@ export function PreviewCanvas() {
       ) : (
         <PreviewPane
           mode={previewMode}
-          config={config}
+          config={effectiveConfig}
           system={system}
           activeTab={activeTab}
           productTemplate={productTemplate}

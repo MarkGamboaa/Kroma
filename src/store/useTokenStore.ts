@@ -45,11 +45,11 @@ export const ALL_FONTS = [
 ];
 
 export const TYPE_RATIOS = [
-  { label: 'Minor Second (1.067)', value: 1.067 },
-  { label: 'Major Second (1.125)', value: 1.125 },
-  { label: 'Minor Third (1.200)', value: 1.2 },
-  { label: 'Major Third (1.250)', value: 1.25 },
-  { label: 'Perfect Fourth (1.333)', value: 1.333 },
+  { label: 'Compact (1.067)', description: 'Dense tables & tools', value: 1.067 },
+  { label: 'Tight (1.125)', description: 'Dashboards & web apps', value: 1.125 },
+  { label: 'Balanced (1.200)', description: 'All-purpose default', value: 1.2 },
+  { label: 'Expressive (1.250)', description: 'Editorial & marketing', value: 1.25 },
+  { label: 'Dramatic (1.333)', description: 'Bold hero landing pages', value: 1.333 },
 ];
 
 export const THEME_PRESETS: ThemePreset[] = [
@@ -250,6 +250,7 @@ interface TokenStudioState {
   view: AppView;
   appTheme: AppTheme;
   config: ThemeConfig;
+  previewOverride: Partial<ThemeConfig> | null;
   savedThemes: SavedTheme[];
   brandName: string;
   brandLogo: BrandLogo | null;
@@ -270,6 +271,7 @@ interface TokenStudioState {
   openLanding: () => void;
   undo: () => void;
   setSidebarOpen: (open: boolean) => void;
+  setPreviewOverride: (override: Partial<ThemeConfig> | null) => void;
   updateConfig: (patch: Partial<ThemeConfig>) => void;
   applyPreset: (preset: ThemePreset) => void;
   setPreviewMode: (mode: PreviewMode) => void;
@@ -342,6 +344,7 @@ function withHistory(state: TokenStudioState, config: ThemeConfig, coalesce = fa
   lastEditAt = coalesce ? now : 0;
   return {
     config,
+    previewOverride: null,
     past: skip ? state.past : [...state.past, state.config].slice(-HISTORY_LIMIT),
   };
 }
@@ -350,6 +353,7 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   view: getInitialView(),
   appTheme: getInitialAppTheme(),
   config: getInitialConfig(),
+  previewOverride: null,
   savedThemes: loadSavedThemes(),
   brandName: loadInitialBrandName(),
   brandLogo: null,
@@ -470,10 +474,15 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
     set((state) => {
       if (!state.past.length) return state;
       lastEditAt = 0;
-      return { config: state.past[state.past.length - 1], past: state.past.slice(0, -1) };
+      return {
+        config: state.past[state.past.length - 1],
+        previewOverride: null,
+        past: state.past.slice(0, -1),
+      };
     }),
 
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+  setPreviewOverride: (previewOverride) => set({ previewOverride }),
 
   updateConfig: (patch) =>
     set((state) => withHistory(state, { ...state.config, ...patch }, true)),
