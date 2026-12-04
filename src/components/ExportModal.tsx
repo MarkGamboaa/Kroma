@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Check, Copy, Download, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Check, ChevronDown, Copy, Download, X } from 'lucide-react';
 import {
   exportCssVariables,
   exportScss,
@@ -7,7 +7,11 @@ import {
   exportTailwindV4,
   exportW3cJson,
 } from '../lib/exporters';
-import { generateDesignSystem } from '../lib/tokens';
+import {
+  generateDesignSystem,
+  type GeneratedSystem,
+  type ThemeConfig,
+} from '../lib/tokens';
 import { useTokenStore } from '../store/useTokenStore';
 
 type ExportFormat = 'css' | 'tailwind' | 'shadcn' | 'scss' | 'json';
@@ -20,12 +24,92 @@ const FORMATS: Array<{ id: ExportFormat; label: string; ext: string }> = [
   { id: 'json', label: 'W3C / Figma JSON', ext: 'tokens.json' },
 ];
 
+interface FormatGuide {
+  title: string;
+  steps: string[];
+  example: string;
+}
+
+function getFormatGuide(
+  format: ExportFormat,
+  config: ThemeConfig,
+  system: GeneratedSystem
+): FormatGuide {
+  switch (format) {
+    case 'css':
+      return {
+        title: 'How to use CSS Variables',
+        steps: [
+          'Save this as tokens.css and import it at the top of your main stylesheet before component styles.',
+          `Load your fonts (${config.displayFont}, ${config.bodyFont}, ${config.monoFont}) in index.html so the font variables resolve.`,
+          'Use semantic variables like var(--surface-canvas), var(--text-primary), and var(--primary). Light and dark mode switch automatically with system preference.',
+        ],
+        example:
+          'body { background: var(--surface-canvas); color: var(--text-primary); font-family: var(--font-body); }',
+      };
+    case 'tailwind':
+      return {
+        title: 'How to use Tailwind v4 @theme',
+        steps: [
+          'Paste this into your Tailwind v4 entry stylesheet (for example src/index.css) replacing the default @import line.',
+          `Include ${config.displayFont} and ${config.bodyFont} via Google Fonts in your HTML <head>.`,
+          'Use the generated utility classes directly in HTML or JSX, such as bg-primary-600, text-neutral-900, font-display, and rounded-md.',
+        ],
+        example:
+          '<button class="bg-primary-600 hover:bg-primary-700 text-white font-display rounded-md px-4 py-2">Save</button>',
+      };
+    case 'shadcn':
+      return {
+        title: 'How to use with shadcn/ui',
+        steps: [
+          'Open your project globals.css (or app/globals.css in Next.js) and locate the existing :root and .dark CSS blocks.',
+          'Replace those two blocks with the exported tokens below, keeping your Tailwind and @theme inline mappings intact.',
+          'Toggle the .dark class on <html> to switch all shadcn/ui components between light and dark mode.',
+        ],
+        example:
+          '/* Applied automatically to <Button />, <Card />, <Input />, and all shadcn primitives */',
+      };
+    case 'scss':
+      return {
+        title: 'How to use SCSS tokens',
+        steps: [
+          'Save the file as _tokens.scss inside your styles directory.',
+          'Import it along with Sass map helpers using @use "tokens"; and @use "sass:map";.',
+          'Reference ramp colors directly (tokens.$primary-600) or pull semantic roles from tokens.$theme-light and tokens.$theme-dark.',
+        ],
+        example:
+          "background: map.get(tokens.$theme-light, 'primary'); /* dark: map.get(tokens.$theme-dark, 'primary') */",
+      };
+    case 'json':
+      return {
+        title: 'How to use W3C / Figma JSON',
+        steps: [
+          'Click Download to save the tokens.json file to your computer.',
+          'In Figma, open the Tokens Studio plugin (or a W3C Variables importer) and import this JSON to create Primitive plus Light and Dark Semantic collections.',
+          `For code pipelines, pass this file into Style Dictionary v4+ to compile CSS, iOS, or Android tokens (primary-500: ${system.ramps.primary[500].hex}).`,
+        ],
+        example:
+          'npx style-dictionary build --config config.json  // outputs web, iOS & Android from tokens.json',
+      };
+  }
+}
+
 export function ExportModal() {
   const { config, exportOpen, setExportOpen } = useTokenStore();
   const [format, setFormat] = useState<ExportFormat>('css');
   const [copied, setCopied] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
 
   const system = useMemo(() => generateDesignSystem(config), [config]);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExportOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [exportOpen, setExportOpen]);
 
   const code = useMemo(() => {
     switch (format) {
@@ -41,6 +125,11 @@ export function ExportModal() {
         return exportW3cJson(config, system);
     }
   }, [config, system, format]);
+
+  const guide = useMemo(
+    () => getFormatGuide(format, config, system),
+    [format, config, system]
+  );
 
   if (!exportOpen) return null;
 
@@ -76,7 +165,7 @@ export function ExportModal() {
       onClick={() => setExportOpen(false)}
     >
       <div
-        className="w-full max-w-3xl max-h-[85vh] bg-white dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[88vh] bg-white dark:bg-zinc-950 border border-stone-200 dark:border-zinc-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -148,8 +237,50 @@ export function ExportModal() {
           </div>
         </div>
 
+        {/* Per-Format Usage Instructions */}
+        <div className="border-b border-stone-200 dark:border-zinc-800/80 bg-stone-50/90 dark:bg-zinc-900/50">
+          <button
+            type="button"
+            onClick={() => setShowGuide((v) => !v)}
+            aria-expanded={showGuide}
+            className="w-full px-5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-stone-100/70 dark:hover:bg-zinc-900/80 transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-stone-800 dark:text-zinc-200">
+              <BookOpen className="w-3.5 h-3.5 text-stone-500 dark:text-zinc-400" />
+              <span>{guide.title}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-stone-500 dark:text-zinc-400">
+              <span>{showGuide ? 'Hide' : 'Show'}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  showGuide ? 'rotate-180' : ''
+                }`}
+              />
+            </span>
+          </button>
+
+          {showGuide && (
+            <div className="px-5 pb-3.5 pt-1 space-y-2.5">
+              <ol className="space-y-1.5 text-xs text-stone-600 dark:text-zinc-300 leading-relaxed list-none m-0 p-0">
+                {guide.steps.map((step, i) => (
+                  <li key={step} className="flex items-start gap-2.5">
+                    <span className="w-4 h-4 rounded-full bg-stone-200 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200 text-[10px] font-semibold inline-flex items-center justify-center shrink-0 mt-0.5">
+                      {i + 1}
+                    </span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="rounded-lg bg-stone-200/60 dark:bg-zinc-950/70 border border-stone-200 dark:border-zinc-800 px-3 py-2 text-[11px] font-mono text-stone-700 dark:text-zinc-300 overflow-x-auto whitespace-nowrap">
+                {guide.example}
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Code Viewer */}
-        <pre className="flex-1 overflow-auto studio-scroll p-5 text-xs leading-relaxed text-stone-200 dark:text-zinc-300 font-mono bg-[#1c1e24] dark:bg-[#14161a] m-0">
+        <pre className="flex-1 min-h-[200px] overflow-auto studio-scroll p-5 text-xs leading-relaxed text-stone-200 dark:text-zinc-300 font-mono bg-[#1c1e24] dark:bg-[#14161a] m-0">
           <code>{code}</code>
         </pre>
       </div>
