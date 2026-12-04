@@ -111,9 +111,9 @@ export function LandingPage() {
             <KromaMark
               hue={demoConfig.primaryHue}
               chroma={demoConfig.primaryChroma}
-              className="w-6 h-6 shrink-0"
+              className="w-7 h-7 shrink-0"
             />
-            <span className="font-semibold text-sm tracking-tight">Kroma</span>
+            <span className="font-bold text-2xl tracking-tight leading-none">Kroma</span>
           </a>
 
           <nav

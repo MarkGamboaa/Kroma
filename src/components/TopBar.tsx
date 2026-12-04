@@ -126,9 +126,9 @@ export function TopBar() {
           onClick={openLanding}
           title="Back to Kroma overview"
           aria-label="Back to Kroma overview"
-          className="flex items-baseline gap-2.5 px-1.5 py-1 -mx-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer min-w-0"
+          className="flex items-center gap-2.5 px-1.5 py-1 -mx-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer min-w-0"
         >
-          <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0 self-center" aria-hidden="true">
+          <svg viewBox="0 0 24 24" className="w-7 h-7 shrink-0 self-center" aria-hidden="true">
             {[86, 68, 48].map((l, i) => (
               <rect
                 key={l}
@@ -141,7 +141,7 @@ export function TopBar() {
               />
             ))}
           </svg>
-          <span className="font-semibold text-sm tracking-tight text-stone-900 dark:text-zinc-100">
+          <span className="font-bold text-2xl tracking-tight leading-none text-stone-900 dark:text-zinc-100">
             Kroma
           </span>
         </button>
