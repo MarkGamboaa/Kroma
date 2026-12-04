@@ -157,14 +157,50 @@ export const THEME_PRESETS: ThemePreset[] = [
 
 export type PreviewMode = 'light' | 'dark';
 export type PreviewTab = 'components' | 'colors' | 'typography' | 'tokens';
+export type AppView = 'landing' | 'workbench';
+export type AppTheme = 'light' | 'dark';
+
+const APP_THEME_STORAGE_KEY = 'kroma-app-theme';
+
+function getInitialAppTheme(): AppTheme {
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = window.localStorage.getItem(APP_THEME_STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return 'light';
+}
+
+function syncAppThemeDom(theme: AppTheme): void {
+  if (typeof document === 'undefined') return;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', theme === 'dark' ? '#17191d' : '#faf9f6');
+  }
+  try {
+    window.localStorage.setItem(APP_THEME_STORAGE_KEY, theme);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface TokenStudioState {
+  view: AppView;
+  appTheme: AppTheme;
   config: ThemeConfig;
   previewMode: PreviewMode;
   activeTab: PreviewTab;
   exportOpen: boolean;
   sidebarOpen: boolean;
   past: ThemeConfig[];
+  setAppTheme: (theme: AppTheme) => void;
+  toggleAppTheme: () => void;
+  openWorkbench: (configOverride?: ThemeConfig) => void;
+  openLanding: () => void;
   undo: () => void;
   setSidebarOpen: (open: boolean) => void;
   updateConfig: (patch: Partial<ThemeConfig>) => void;
@@ -209,6 +245,15 @@ export function decodeConfigFromHash(hash: string): Partial<ThemeConfig> | null 
   }
 }
 
+function getInitialView(): AppView {
+  if (typeof window !== 'undefined') {
+    if (window.location.hash.startsWith('#theme=') || window.location.hash === '#app') {
+      return 'workbench';
+    }
+  }
+  return 'landing';
+}
+
 function getInitialConfig(): ThemeConfig {
   const base = THEME_PRESETS[0].config;
   if (typeof window !== 'undefined' && window.location.hash) {
@@ -234,13 +279,53 @@ function withHistory(state: TokenStudioState, config: ThemeConfig, coalesce = fa
   };
 }
 
-export const useTokenStore = create<TokenStudioState>((set) => ({
+export const useTokenStore = create<TokenStudioState>((set, get) => ({
+  view: getInitialView(),
+  appTheme: getInitialAppTheme(),
   config: getInitialConfig(),
   previewMode: 'light',
   activeTab: 'components',
   exportOpen: false,
   sidebarOpen: false,
   past: [],
+
+  setAppTheme: (appTheme) => set({ appTheme }),
+  toggleAppTheme: () =>
+    set((state) => ({ appTheme: state.appTheme === 'dark' ? 'light' : 'dark' })),
+
+  openWorkbench: (configOverride) => {
+    const state = get();
+    const nextConfig = configOverride ? { ...configOverride } : state.config;
+    const historyPatch = configOverride
+      ? withHistory(state, nextConfig)
+      : { config: nextConfig };
+    set({
+      ...historyPatch,
+      view: 'workbench',
+      sidebarOpen: false,
+      exportOpen: false,
+    });
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        { view: 'workbench' },
+        '',
+        `#theme=${encodeConfigToHash(nextConfig)}`
+      );
+      window.scrollTo(0, 0);
+    }
+  },
+
+  openLanding: () => {
+    set({
+      view: 'landing',
+      sidebarOpen: false,
+      exportOpen: false,
+    });
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ view: 'landing' }, '', window.location.pathname);
+      window.scrollTo(0, 0);
+    }
+  },
 
   undo: () =>
     set((state) => {
@@ -287,11 +372,33 @@ export const useTokenStore = create<TokenStudioState>((set) => ({
     }),
 }));
 
-// Keep the URL in sync so a refresh (or copying the address bar) never loses the theme.
+// Keep DOM theme class and URL in sync
 if (typeof window !== 'undefined') {
+  syncAppThemeDom(useTokenStore.getState().appTheme);
+
   useTokenStore.subscribe((state, prev) => {
-    if (state.config !== prev.config) {
+    if (state.appTheme !== prev.appTheme) {
+      syncAppThemeDom(state.appTheme);
+    }
+    if (state.view === 'workbench' && state.config !== prev.config) {
       window.history.replaceState(null, '', `#theme=${encodeConfigToHash(state.config)}`);
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    const hash = window.location.hash;
+    if (hash.startsWith('#theme=') || hash === '#app') {
+      const fromHash = decodeConfigFromHash(hash);
+      useTokenStore.setState((state) => ({
+        view: 'workbench',
+        config: fromHash ? { ...THEME_PRESETS[0].config, ...fromHash } : state.config,
+      }));
+    } else {
+      useTokenStore.setState({
+        view: 'landing',
+        sidebarOpen: false,
+        exportOpen: false,
+      });
     }
   });
 }

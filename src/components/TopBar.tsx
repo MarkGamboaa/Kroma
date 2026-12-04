@@ -34,6 +34,9 @@ export function TopBar() {
     undo,
     past,
     setSidebarOpen,
+    openLanding,
+    appTheme,
+    toggleAppTheme,
   } = useTokenStore();
 
   useEffect(() => {
@@ -66,45 +69,48 @@ export function TopBar() {
   };
 
   return (
-    <header className="min-h-14 shrink-0 border-b border-zinc-800/80 bg-zinc-950/95 px-4 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 backdrop-blur-md">
+    <header className="min-h-14 shrink-0 border-b border-stone-200 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/95 px-4 py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 backdrop-blur-md transition-colors">
       {/* Brand mark */}
       <div className="flex items-center gap-2.5 min-w-0">
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}
           aria-label="Open theme controls"
-          className="md:hidden -ml-1 p-1.5 rounded-md text-zinc-300 hover:text-white hover:bg-zinc-900 cursor-pointer"
+          className="md:hidden -ml-1 p-1.5 rounded-md text-stone-600 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-100 dark:hover:bg-zinc-900 cursor-pointer"
         >
           <Menu className="w-4 h-4" />
         </button>
         {/* Logo: a three-step color ramp in the current brand hue */}
-        <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0" aria-hidden="true">
-          {[86, 68, 48].map((l, i) => (
-            <rect
-              key={l}
-              x="2"
-              y={2 + i * 7.33}
-              width="20"
-              height="6"
-              rx="2"
-              fill={`oklch(${l}% ${config.primaryChroma * (i === 0 ? 0.5 : 1)} ${config.primaryHue})`}
-            />
-          ))}
-        </svg>
-        <div className="flex items-baseline gap-2 truncate">
-          <span className="font-semibold text-sm tracking-tight text-zinc-100">
+        <button
+          type="button"
+          onClick={openLanding}
+          title="Back to Kroma overview"
+          aria-label="Back to Kroma overview"
+          className="flex items-baseline gap-2.5 px-1.5 py-1 -mx-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer min-w-0"
+        >
+          <svg viewBox="0 0 24 24" className="w-6 h-6 shrink-0 self-center" aria-hidden="true">
+            {[86, 68, 48].map((l, i) => (
+              <rect
+                key={l}
+                x="2"
+                y={2 + i * 7.33}
+                width="20"
+                height="6"
+                rx="2"
+                fill={`oklch(${l}% ${config.primaryChroma * (i === 0 ? 0.5 : 1)} ${config.primaryHue})`}
+              />
+            ))}
+          </svg>
+          <span className="font-semibold text-sm tracking-tight text-stone-900 dark:text-zinc-100">
             Kroma
           </span>
-          <span className="hidden sm:inline text-[11px] font-mono text-zinc-500">
-            OKLCH Workbench
-          </span>
-        </div>
+        </button>
       </div>
 
       {/* Center View Tabs */}
       <nav
         aria-label="Preview views"
-        className="order-last w-full overflow-x-auto [scrollbar-width:none] lg:order-none lg:w-auto flex items-center bg-zinc-900/90 border border-zinc-800 rounded-lg p-0.5"
+        className="order-last w-full overflow-x-auto [scrollbar-width:none] lg:order-none lg:w-auto flex items-center bg-stone-100 dark:bg-zinc-900/90 border border-stone-200 dark:border-zinc-800 rounded-lg p-0.5"
       >
         {TABS.map((tab) => {
           const active = activeTab === tab.id;
@@ -116,8 +122,8 @@ export function TopBar() {
               aria-pressed={active}
               className={`shrink-0 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                 active
-                  ? 'bg-zinc-800 text-zinc-50 shadow-sm'
-                  : 'text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-white dark:bg-zinc-800 text-stone-950 dark:text-zinc-50 shadow-xs'
+                  : 'text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
               }`}
             >
               {tab.label}
@@ -131,19 +137,22 @@ export function TopBar() {
         {/* Preview Mode Switcher */}
         <div
           role="group"
-          aria-label="Preview color scheme"
-          className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-0.5"
+          aria-label="Preview canvas color scheme"
+          className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-lg p-0.5"
         >
+          <span className="hidden xl:inline text-[11px] text-stone-500 dark:text-zinc-500 pl-1.5 pr-1">
+            Preview
+          </span>
           <button
             type="button"
             onClick={() => setPreviewMode('light')}
-            title="Light preview"
-            aria-label="Light preview"
+            title="Light preview canvas"
+            aria-label="Light preview canvas"
             aria-pressed={previewMode === 'light'}
             className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               previewMode === 'light'
-                ? 'bg-zinc-100 text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-white dark:bg-zinc-100 text-stone-950 dark:text-zinc-950 shadow-xs'
+                : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
             }`}
           >
             <Sun className="w-3.5 h-3.5" />
@@ -151,13 +160,13 @@ export function TopBar() {
           <button
             type="button"
             onClick={() => setPreviewMode('dark')}
-            title="Dark preview"
-            aria-label="Dark preview"
+            title="Dark preview canvas"
+            aria-label="Dark preview canvas"
             aria-pressed={previewMode === 'dark'}
             className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               previewMode === 'dark'
-                ? 'bg-zinc-800 text-zinc-100'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-stone-900 dark:bg-zinc-800 text-white dark:text-zinc-100 shadow-xs'
+                : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
             }`}
           >
             <Moon className="w-3.5 h-3.5" />
@@ -170,7 +179,7 @@ export function TopBar() {
           disabled={!past.length}
           title="Undo (Ctrl+Z)"
           aria-label="Undo"
-          className="h-8 px-2 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-700 disabled:opacity-40 disabled:pointer-events-none flex items-center transition-colors cursor-pointer"
+          className="h-8 px-2 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 disabled:opacity-40 disabled:pointer-events-none flex items-center transition-colors cursor-pointer"
         >
           <Undo2 className="w-3.5 h-3.5" />
         </button>
@@ -180,22 +189,47 @@ export function TopBar() {
           onClick={randomize}
           aria-label="Random theme"
           title="Random theme"
-          className="h-8 px-2.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="h-8 px-2.5 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           <Shuffle className="w-3.5 h-3.5" />
           <span className="hidden md:inline">Surprise</span>
+        </button>
+
+        {/* App / Editor Chrome Theme Toggle */}
+        <button
+          type="button"
+          onClick={toggleAppTheme}
+          title={
+            appTheme === 'dark'
+              ? 'Switch editor to light mode'
+              : 'Switch editor to dark mode'
+          }
+          aria-label={
+            appTheme === 'dark'
+              ? 'Switch editor to light mode'
+              : 'Switch editor to dark mode'
+          }
+          className="h-8 w-8 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
+        >
+          {appTheme === 'dark' ? (
+            <Sun className="w-3.5 h-3.5" />
+          ) : (
+            <Moon className="w-3.5 h-3.5" />
+          )}
         </button>
 
         <button
           type="button"
           onClick={handleShare}
           aria-label={copiedLink ? 'Link copied' : 'Copy share link'}
-          className="h-8 px-2.5 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white hover:border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="h-8 px-2.5 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           {copiedLink ? (
             <>
-              <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="hidden md:inline text-emerald-400">Copied</span>
+              <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="hidden md:inline text-emerald-600 dark:text-emerald-400">
+                Copied
+              </span>
             </>
           ) : (
             <>
@@ -208,7 +242,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setExportOpen(true)}
-          className="h-8 px-3 rounded-lg bg-zinc-100 text-zinc-950 hover:bg-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+          className="h-8 px-3 rounded-lg bg-stone-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-stone-800 dark:hover:bg-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
         >
           <Code2 className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">Export Tokens</span>

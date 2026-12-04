@@ -72,10 +72,10 @@ export function PreviewCanvas() {
   }, [semantic, config, system.radii]);
 
   return (
-    <main className="flex-1 overflow-y-auto studio-scroll bg-zinc-950 p-4 sm:p-6">
+    <main className="flex-1 overflow-y-auto studio-scroll bg-stone-100/80 dark:bg-zinc-950 p-4 sm:p-6 transition-colors">
       <div
         data-mode={previewMode}
-        className="preview-surface min-h-full rounded-2xl border border-zinc-800/80 shadow-2xl transition-colors duration-200 overflow-hidden"
+        className="preview-surface min-h-full rounded-2xl border border-stone-200 dark:border-zinc-800/80 shadow-xl dark:shadow-2xl transition-colors duration-200 overflow-hidden"
         style={{
           ...cssVars,
           backgroundColor: semantic.surfaceCanvas,

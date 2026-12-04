@@ -1,9 +1,32 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-zinc-50: #f2f4f7;
+  --color-zinc-100: #e6e8ec;
+  --color-zinc-200: #d1d5dc;
+  --color-zinc-300: #b4bac4;
+  --color-zinc-400: #8e95a2;
+  --color-zinc-500: #6d7480;
+  --color-zinc-600: #4c515c;
+  --color-zinc-700: #383c45;
+  --color-zinc-800: #292c33;
+  --color-zinc-900: #1f2127;
+  --color-zinc-950: #17191d;
+}
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  :root.dark {
+    color-scheme: dark;
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   * {
@@ -12,8 +35,13 @@
 
   body {
     margin: 0;
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: #faf9f6;
+    color: #1c1917;
+  }
+
+  .dark body {
+    background-color: #17191d;
+    color: #e6e8ec;
   }
 }
 
@@ -28,12 +56,20 @@
 }
 
 .studio-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(0, 0, 0, 0.14);
   border-radius: 9999px;
 }
 
 .studio-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.dark .studio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.dark .studio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 /* Swatches convey essential color information in Forced Colors Mode */
@@ -105,7 +141,7 @@ input[type="range"].studio-range {
   width: 100%;
   height: 4px;
   border-radius: 9999px;
-  background: #27272a;
+  background: #d6d3d1;
   cursor: pointer;
 }
 
@@ -115,9 +151,9 @@ input[type="range"].studio-range::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #fafafa;
-  border: 2px solid #09090b;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+  background: #18181b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
   transition: transform 120ms ease;
 }
 
@@ -129,13 +165,97 @@ input[type="range"].studio-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #fafafa;
-  border: 2px solid #09090b;
+  background: #18181b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
+.dark input[type="range"].studio-range {
+  background: #2e323a;
+}
+
+.dark input[type="range"].studio-range::-webkit-slider-thumb {
+  background: #e6e8ec;
+  border: 2px solid #17191d;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.dark input[type="range"].studio-range::-moz-range-thumb {
+  background: #e6e8ec;
+  border: 2px solid #17191d;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 
 /* Visible keyboard focus for studio controls (preview surface keeps its own) */
-:where(button, select, input, a, [tabindex]):focus-visible {
-  outline: 2px solid #a1a1aa;
+:where(button, select, input, a, summary, [tabindex]):focus-visible {
+  outline: 2px solid #57534e;
   outline-offset: 2px;
+}
+
+.dark :where(button, select, input, a, summary, [tabindex]):focus-visible {
+  outline-color: #a1a1aa;
+}
+
+/* Friendly range slider */
+
+input[type="range"].landing-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+input[type="range"].landing-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #18181b;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  transition: transform 120ms ease;
+}
+
+input[type="range"].landing-range::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+input[type="range"].landing-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #18181b;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+/* Landing page one-time hero entrance */
+@keyframes kroma-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kroma-enter {
+  animation: kroma-enter 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .kroma-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
