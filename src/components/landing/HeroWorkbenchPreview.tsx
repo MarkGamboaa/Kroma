@@ -22,12 +22,12 @@ interface HeroWorkbenchPreviewProps {
 }
 
 const COLOR_DOTS = [
+  { label: 'Classic Cobalt', hue: 258, chroma: 0.22 },
   { label: 'Forest Green', hue: 156, chroma: 0.17 },
   { label: 'Warm Clay', hue: 36, chroma: 0.17 },
   { label: 'Ocean Blue', hue: 218, chroma: 0.19 },
   { label: 'Crimson', hue: 26, chroma: 0.24 },
   { label: 'Amber Gold', hue: 72, chroma: 0.17 },
-  { label: 'Classic Cobalt', hue: 258, chroma: 0.22 },
 ];
 
 export function HeroWorkbenchPreview({

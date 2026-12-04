@@ -1,12 +1,22 @@
+import { useEffect } from 'react';
 import { ControlSidebar } from './components/ControlSidebar';
 import { ExportModal } from './components/ExportModal';
 import { LandingPage } from './components/landing/LandingPage';
 import { PreviewCanvas } from './components/PreviewCanvas';
 import { TopBar } from './components/TopBar';
+import { updateDynamicFavicon } from './lib/favicon';
 import { useTokenStore } from './store/useTokenStore';
 
 export function App() {
   const view = useTokenStore((s) => s.view);
+  const primaryHue = useTokenStore((s) => s.config.primaryHue);
+  const primaryChroma = useTokenStore((s) => s.config.primaryChroma);
+
+  useEffect(() => {
+    if (view === 'workbench') {
+      updateDynamicFavicon(primaryHue, primaryChroma);
+    }
+  }, [view, primaryHue, primaryChroma]);
 
   if (view === 'landing') {
     return <LandingPage />;

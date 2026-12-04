@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Menu, Moon, Sun, X } from 'lucide-react';
+import { updateDynamicFavicon } from '../../lib/favicon';
 import { loadFont } from '../../lib/fonts';
 import {
   generateDesignSystem,
@@ -57,9 +58,9 @@ export function LandingPage() {
   const appTheme = useTokenStore((s) => s.appTheme);
   const toggleAppTheme = useTokenStore((s) => s.toggleAppTheme);
 
-  // Default to Pine Ledger (emerald 156°)
+  // Default to Cobalt Studio (blue 258°) to match the favicon
   const [demoConfig, setDemoConfig] = useState<ThemeConfig>(
-    () => THEME_PRESETS[2].config
+    () => THEME_PRESETS[0].config
   );
   const [demoMode, setDemoMode] = useState<'light' | 'dark'>('light');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -70,6 +71,10 @@ export function LandingPage() {
     loadFont(demoConfig.displayFont, ALL_FONTS);
     loadFont(demoConfig.bodyFont, ALL_FONTS);
   }, [demoConfig.displayFont, demoConfig.bodyFont]);
+
+  useEffect(() => {
+    updateDynamicFavicon(demoConfig.primaryHue, demoConfig.primaryChroma);
+  }, [demoConfig.primaryHue, demoConfig.primaryChroma]);
 
   const handlePatchConfig = (patch: Partial<ThemeConfig>) => {
     setDemoConfig((prev) => ({ ...prev, ...patch }));
