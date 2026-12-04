@@ -556,7 +556,7 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
   const finalMono = monoFont ?? base.monoFont ?? 'JetBrains Mono';
   const finalHarmony = harmony ?? base.harmony ?? 'analogous';
 
-  const name = toTitleCase(rawPrompt) || 'Vibe System';
+  const name = toTitleCase(rawPrompt) || 'Kroma Blend';
   const summary = `${finalDisplay} + ${finalBody} | Hue ${primaryHue}deg | Radius ${radiusBase}px`;
 
   return {

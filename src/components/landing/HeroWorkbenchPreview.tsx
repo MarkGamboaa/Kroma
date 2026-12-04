@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Moon,
+  Sparkles,
   Sun,
 } from 'lucide-react';
 import {
@@ -12,6 +13,7 @@ import {
   RAMP_STEPS,
   type ThemeConfig,
 } from '../../lib/tokens';
+import { generateThemeFromPrompt, SAMPLE_VIBES } from '../../lib/vibeEngine';
 
 interface HeroWorkbenchPreviewProps {
   demoConfig: ThemeConfig;
@@ -38,6 +40,7 @@ export function HeroWorkbenchPreview({
   onLaunchWorkbench,
 }: HeroWorkbenchPreviewProps) {
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [activeVibe, setActiveVibe] = useState<string | null>(null);
   const [emailUpdates, setEmailUpdates] = useState(true);
   const [darkSupport, setDarkSupport] = useState(true);
 
@@ -73,102 +76,138 @@ export function HeroWorkbenchPreview({
   return (
     <div className="kroma-enter rounded-2xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden transition-colors">
       {/* Top Interactive Bar */}
-      <div className="px-4 sm:px-6 py-4 border-b border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-950/70 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
-          <span className="text-xs font-semibold text-stone-700 dark:text-zinc-300 shrink-0">
-            Try a color
-          </span>
+      <div className="px-4 sm:px-6 py-4 border-b border-stone-200 dark:border-zinc-800 bg-stone-50/70 dark:bg-zinc-950/70 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[240px]">
+            <span className="text-xs font-semibold text-stone-700 dark:text-zinc-300 shrink-0">
+              Try a color
+            </span>
 
-          {/* 6 Tactile Color Dots */}
-          <div className="flex items-center gap-1.5">
-            {COLOR_DOTS.map((dot) => {
-              const active = Math.abs(demoConfig.primaryHue - dot.hue) <= 4;
-              return (
-                <button
-                  key={dot.label}
-                  type="button"
-                  title={dot.label}
-                  aria-label={`Choose ${dot.label}`}
-                  aria-pressed={active}
-                  onClick={() =>
-                    onChangeConfig({
-                      name: dot.label,
-                      primaryHue: dot.hue,
-                      primaryChroma: dot.chroma,
-                    })
-                  }
-                  className={`color-swatch w-6 h-6 rounded-full transition-transform cursor-pointer ${
-                    active
-                      ? 'ring-2 ring-stone-900 dark:ring-zinc-100 ring-offset-2 ring-offset-stone-50 dark:ring-offset-zinc-950 scale-105'
-                      : 'hover:scale-110 border border-black/10 dark:border-white/15'
-                  }`}
-                  style={{
-                    backgroundColor: `oklch(62% ${dot.chroma} ${dot.hue})`,
-                  }}
-                />
-              );
-            })}
+            {/* 6 Tactile Color Dots */}
+            <div className="flex items-center gap-1.5">
+              {COLOR_DOTS.map((dot) => {
+                const active = Math.abs(demoConfig.primaryHue - dot.hue) <= 4;
+                return (
+                  <button
+                    key={dot.label}
+                    type="button"
+                    title={dot.label}
+                    aria-label={`Choose ${dot.label}`}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveVibe(null);
+                      onChangeConfig({
+                        name: dot.label,
+                        primaryHue: dot.hue,
+                        primaryChroma: dot.chroma,
+                      });
+                    }}
+                    className={`color-swatch w-6 h-6 rounded-full transition-transform cursor-pointer ${
+                      active
+                        ? 'ring-2 ring-stone-900 dark:ring-zinc-100 ring-offset-2 ring-offset-stone-50 dark:ring-offset-zinc-950 scale-105'
+                        : 'hover:scale-110 border border-black/10 dark:border-white/15'
+                    }`}
+                    style={{
+                      backgroundColor: `oklch(62% ${dot.chroma} ${dot.hue})`,
+                    }}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Hue Slider */}
+            <div className="flex-1 min-w-[140px] max-w-[240px] flex items-center">
+              <input
+                type="range"
+                min={0}
+                max={360}
+                value={demoConfig.primaryHue}
+                onChange={(e) => {
+                  setActiveVibe(null);
+                  onChangeConfig({
+                    name: 'Custom theme',
+                    primaryHue: Number(e.target.value),
+                  });
+                }}
+                aria-label="Slide to pick any brand color"
+                className="landing-range"
+                style={{
+                  background:
+                    'linear-gradient(to right, oklch(66% 0.21 0), oklch(66% 0.21 60), oklch(66% 0.21 120), oklch(66% 0.21 180), oklch(66% 0.21 240), oklch(66% 0.21 300), oklch(66% 0.21 360))',
+                }}
+              />
+            </div>
           </div>
 
-          {/* Hue Slider */}
-          <div className="flex-1 min-w-[140px] max-w-[240px] flex items-center">
-            <input
-              type="range"
-              min={0}
-              max={360}
-              value={demoConfig.primaryHue}
-              onChange={(e) =>
-                onChangeConfig({
-                  name: 'Custom theme',
-                  primaryHue: Number(e.target.value),
-                })
-              }
-              aria-label="Slide to pick any brand color"
-              className="landing-range"
-              style={{
-                background:
-                  'linear-gradient(to right, oklch(66% 0.21 0), oklch(66% 0.21 60), oklch(66% 0.21 120), oklch(66% 0.21 180), oklch(66% 0.21 240), oklch(66% 0.21 300), oklch(66% 0.21 360))',
-              }}
-            />
+          {/* Light / Dark Toggle */}
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
+              Preview
+            </span>
+            <div
+              role="group"
+              aria-label="Preview mode"
+              className="flex items-center bg-stone-200/70 dark:bg-zinc-800 rounded-lg p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => onChangeMode('light')}
+                aria-pressed={demoMode === 'light'}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  demoMode === 'light'
+                    ? 'bg-white text-stone-900 shadow-xs'
+                    : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
+                }`}
+              >
+                <Sun className="w-3.5 h-3.5" />
+                <span>Light</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeMode('dark')}
+                aria-pressed={demoMode === 'dark'}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  demoMode === 'dark'
+                    ? 'bg-stone-900 dark:bg-zinc-950 text-white shadow-xs'
+                    : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
+                }`}
+              >
+                <Moon className="w-3.5 h-3.5" />
+                <span>Dark</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Light / Dark Toggle */}
-        <div className="flex items-center gap-2.5">
-          <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
-            Preview
+        {/* Try a vibe quick strip */}
+        <div className="pt-2.5 border-t border-stone-200/70 dark:border-zinc-800/70 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 dark:text-zinc-400 shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Kroma Blend</span>
           </span>
-          <div
-            role="group"
-            aria-label="Preview mode"
-            className="flex items-center bg-stone-200/70 dark:bg-zinc-800 rounded-lg p-0.5"
-          >
-            <button
-              type="button"
-              onClick={() => onChangeMode('light')}
-              aria-pressed={demoMode === 'light'}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                demoMode === 'light'
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5" />
-              <span>Light</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeMode('dark')}
-              aria-pressed={demoMode === 'dark'}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                demoMode === 'dark'
-                  ? 'bg-stone-900 dark:bg-zinc-950 text-white shadow-xs'
-                  : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
-              }`}
-            >
-              <Moon className="w-3.5 h-3.5" />
-              <span>Dark</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {SAMPLE_VIBES.map((vibe) => {
+              const active = activeVibe === vibe;
+              return (
+                <button
+                  key={vibe}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    const res = generateThemeFromPrompt(vibe);
+                    onChangeConfig(res.config);
+                    setActiveVibe(vibe);
+                  }}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-stone-900 dark:bg-zinc-100 text-white dark:text-zinc-950 border-stone-900 dark:border-zinc-100'
+                      : 'bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-800 hover:border-stone-300 dark:hover:border-zinc-700 hover:text-stone-950 dark:hover:text-white'
+                  }`}
+                >
+                  {vibe}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -354,8 +393,8 @@ export function HeroWorkbenchPreview({
       {/* Friendly Card Footer */}
       <div className="px-4 sm:px-6 py-3.5 border-t border-stone-200 dark:border-zinc-800 bg-stone-50/80 dark:bg-zinc-950/80 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-stone-600 dark:text-zinc-400">
-          Like this look? Customize fonts, corners, and spacing in the full
-          editor.
+          Like this look? Drop a logo, mix moods with Kroma Blend, compare light
+          &amp; dark side by side, or export a Brand Sheet PNG in the full editor.
         </span>
         <button
           type="button"

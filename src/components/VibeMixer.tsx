@@ -74,7 +74,7 @@ export function VibeMixer() {
         <div className="flex items-center gap-2">
           <Sparkles className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400">
-            Vibe Mixer
+            Kroma Blend
           </h2>
         </div>
         {hasActiveState ? (
@@ -100,7 +100,7 @@ export function VibeMixer() {
           value={promptInput}
           onChange={(e) => setPromptInput(e.target.value)}
           placeholder='e.g. "matcha cafe", "developer docs"'
-          aria-label="Describe a visual vibe"
+          aria-label="Describe a style for Kroma Blend"
           className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-800 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-stone-300 dark:focus:ring-zinc-700"
         />
         <button

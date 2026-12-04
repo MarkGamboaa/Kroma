@@ -37,19 +37,27 @@ const PRESET_DESCRIPTIONS: Record<string, string> = {
 const FAQ_ITEMS = [
   {
     q: 'Do I need to be a designer to use Kroma?',
-    a: 'No. Pick one color you like, or start from a ready-made theme, and Kroma builds the matching light backgrounds, dark mode colors, button states, and text contrast checks for you.',
+    a: 'No. Pick one color, drop a logo, blend a few moods with Kroma Blend, or type a phrase like "matcha cafe". Kroma builds matching light and dark surfaces, font pairings, and contrast checks for you.',
+  },
+  {
+    q: 'Can I build a theme from my logo or a screenshot?',
+    a: 'Yes. Drop any PNG, JPG, SVG, or WebP into the editor to extract its main colors, sample exact pixels with the eyedropper, and preview your logo and custom brand name directly in the UI.',
   },
   {
     q: 'Why do the shades look smoother than normal color pickers?',
-    a: 'Most color pickers make yellows look blinding and blues look muddy at the same brightness setting. Kroma uses a human-eye color model so every shade steps smoothly from light to dark.',
+    a: 'Most color pickers make yellows look blinding and blues look muddy at the same brightness setting. Kroma uses the OKLCH human-eye color model so every shade steps smoothly from light to dark.',
   },
   {
-    q: 'Where can I use the exported code?',
-    a: 'You can paste the output straight into plain CSS files, Tailwind CSS projects, or import the JSON file into Figma.',
+    q: 'What formats can I export?',
+    a: 'You can copy or download CSS variables, Tailwind v4 @theme blocks, shadcn/ui themes, SCSS maps, and W3C / Figma JSON, or export a client-ready Brand Sheet PNG in light mode, dark mode, or both.',
+  },
+  {
+    q: 'Does Kroma Blend use AI or need an API key?',
+    a: 'No. Everything runs deterministically in your browser with zero API keys, zero waiting, and no images or prompts sent to external servers.',
   },
   {
     q: 'Do I need an account to save or share a theme?',
-    a: 'No account is needed. Every change updates your browser address bar inside the editor, so you can bookmark the page or send the link to a teammate.',
+    a: 'No account is needed. Save, rename, and manage your own custom themes locally in your browser alongside the starter presets, or share a link that stores your theme right in the URL.',
   },
 ];
 
@@ -201,9 +209,9 @@ export function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-lg text-stone-600 dark:text-zinc-400 leading-relaxed max-w-2xl">
-                Pick one brand color. Kroma creates matching light and dark
-                shades, checks that your text is easy to read, and lets you
-                preview it on real UI before copying the code.
+                Pick a brand color, drop a logo, or try Kroma Blend. Kroma creates
+                matching light and dark palettes, verifies readability, and
+                exports clean code or a shareable Brand Sheet PNG.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -236,7 +244,10 @@ export function LandingPage() {
         </section>
 
         {/* How It Works */}
-        <HowItWorksSection demoConfig={demoConfig} />
+        <HowItWorksSection
+          demoConfig={demoConfig}
+          onChangeConfig={handlePatchConfig}
+        />
 
         {/* Live Light vs Dark + Font & Corner Playground */}
         <StylePlaygroundSection
@@ -255,8 +266,9 @@ export function LandingPage() {
                 Start from a ready-made theme
               </h2>
               <p className="text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-                Not sure where to begin? Open any starter theme in the editor
-                and tweak it to fit your brand.
+                Not sure where to begin? Open any starter theme in the editor,
+                mix moods with Kroma Blend, or save custom themes locally right
+                alongside them.
               </p>
             </div>
 
@@ -337,8 +349,8 @@ export function LandingPage() {
                 Common questions
               </h2>
               <p className="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">
-                Simple answers on how Kroma builds palettes, checks contrast,
-                and exports code.
+                Simple answers on palettes, logo extraction, Kroma Blend,
+                contrast checks, and exports.
               </p>
             </div>
 
@@ -406,7 +418,7 @@ export function LandingPage() {
               className="w-5 h-5"
             />
             <span className="text-xs font-medium text-stone-700 dark:text-zinc-300">
-              Kroma · Color &amp; font theme builder
+              Kroma · Color, typography &amp; brand theme builder
             </span>
           </div>
 
