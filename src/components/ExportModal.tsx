@@ -2,17 +2,21 @@ import { useMemo, useState } from 'react';
 import { Check, Copy, Download, X } from 'lucide-react';
 import {
   exportCssVariables,
+  exportScss,
+  exportShadcn,
   exportTailwindV4,
   exportW3cJson,
 } from '../lib/exporters';
 import { generateDesignSystem } from '../lib/tokens';
 import { useTokenStore } from '../store/useTokenStore';
 
-type ExportFormat = 'css' | 'tailwind' | 'json';
+type ExportFormat = 'css' | 'tailwind' | 'shadcn' | 'scss' | 'json';
 
 const FORMATS: Array<{ id: ExportFormat; label: string; ext: string }> = [
   { id: 'css', label: 'CSS Variables', ext: 'tokens.css' },
   { id: 'tailwind', label: 'Tailwind v4 @theme', ext: 'theme.css' },
+  { id: 'shadcn', label: 'shadcn/ui', ext: 'shadcn.css' },
+  { id: 'scss', label: 'SCSS', ext: 'tokens.scss' },
   { id: 'json', label: 'W3C / Figma JSON', ext: 'tokens.json' },
 ];
 
@@ -29,6 +33,10 @@ export function ExportModal() {
         return exportCssVariables(config, system, true);
       case 'tailwind':
         return exportTailwindV4(config, system);
+      case 'shadcn':
+        return exportShadcn(config, system);
+      case 'scss':
+        return exportScss(config, system);
       case 'json':
         return exportW3cJson(config, system);
     }
@@ -78,7 +86,7 @@ export function ExportModal() {
               Export Design Tokens
             </h2>
             <p className="text-xs text-zinc-400">
-              Production-ready tokens for {config.name}
+              {config.name}
             </p>
           </div>
           <button
@@ -93,12 +101,13 @@ export function ExportModal() {
 
         {/* Format Tabs & Actions */}
         <div className="px-5 py-3 border-b border-zinc-800/80 bg-zinc-900/40 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5">
+          <div className="flex flex-wrap items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-0.5">
             {FORMATS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => setFormat(f.id)}
+                aria-pressed={format === f.id}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
                   format === f.id
                     ? 'bg-zinc-800 text-zinc-50'
@@ -132,7 +141,7 @@ export function ExportModal() {
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5" />
-                  <span>Copy Code</span>
+                  <span>Copy</span>
                 </>
               )}
             </button>

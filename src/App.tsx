@@ -5,7 +5,7 @@ import { TopBar } from './components/TopBar';
 
 export function App() {
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-zinc-950 text-zinc-100">
+    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-zinc-950 text-zinc-100">
       <TopBar />
       <div className="flex-1 flex min-h-0 overflow-hidden">
         <ControlSidebar />

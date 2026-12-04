@@ -106,7 +106,6 @@ input[type="range"].studio-range {
   height: 4px;
   border-radius: 9999px;
   background: #27272a;
-  outline: none;
   cursor: pointer;
 }
 
@@ -133,4 +132,10 @@ input[type="range"].studio-range::-moz-range-thumb {
   background: #fafafa;
   border: 2px solid #09090b;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+/* Visible keyboard focus for studio controls (preview surface keeps its own) */
+:where(button, select, input, a, [tabindex]):focus-visible {
+  outline: 2px solid #a1a1aa;
+  outline-offset: 2px;
 }

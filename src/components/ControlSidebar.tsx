@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Palette, SlidersHorizontal, Type, Layers } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
+import { Palette, SlidersHorizontal, Type, Layers, X } from 'lucide-react';
 import {
   generateDesignSystem,
   hexToOklchControls,
@@ -21,10 +21,27 @@ const HARMONIES: Array<{ id: HarmonyMode; label: string }> = [
   { id: 'custom', label: 'Custom' },
 ];
 
+const FONT_ROLES = [
+  { role: 'display', key: 'displayFont', label: 'Display' },
+  { role: 'body', key: 'bodyFont', label: 'Body' },
+  { role: 'mono', key: 'monoFont', label: 'Mono' },
+] as const;
+
 export function ControlSidebar() {
-  const { config, updateConfig, applyPreset, setHarmony } = useTokenStore();
+  const { config, updateConfig, applyPreset, setHarmony, sidebarOpen, setSidebarOpen } =
+    useTokenStore();
   const system = useMemo(() => generateDesignSystem(config), [config]);
   const accentHue = resolveAccentHue(config);
+  const configKey = JSON.stringify(config);
+  const namedPreset = THEME_PRESETS.find((p) => p.config.name === config.name);
+  const modified = !!namedPreset && JSON.stringify(namedPreset.config) !== configKey;
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSidebarOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen, setSidebarOpen]);
 
   const handleHexInput = (hex: string) => {
     const converted = hexToOklchControls(hex);
@@ -34,7 +51,31 @@ export function ControlSidebar() {
   };
 
   return (
-    <aside className="w-80 shrink-0 border-r border-zinc-800/80 bg-zinc-950 flex flex-col overflow-hidden">
+    <>
+    {sidebarOpen && (
+      <div
+        className="md:hidden fixed inset-0 z-40 bg-black/60"
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
+      />
+    )}
+    <aside
+      aria-label="Theme controls"
+      className={`w-80 max-w-[85vw] shrink-0 border-r border-zinc-800/80 bg-zinc-950 flex flex-col overflow-hidden fixed inset-y-0 left-0 z-50 transition-[transform,visibility] duration-200 md:static md:z-auto md:translate-x-0 ${
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full invisible md:visible'
+      }`}
+    >
+      <div className="md:hidden flex items-center justify-between px-4 h-12 border-b border-zinc-800/80">
+        <span className="text-xs font-semibold text-zinc-300">Theme controls</span>
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(false)}
+          aria-label="Close theme controls"
+          className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-zinc-900 cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
       <div className="flex-1 overflow-y-auto studio-scroll p-4 space-y-6">
         {/* Curated Presets */}
         <section>
@@ -45,16 +86,18 @@ export function ControlSidebar() {
             </h2>
             <span className="text-[10px] font-mono text-zinc-500">
               {config.name}
+              {modified && <span className="text-amber-400/90"> · Modified</span>}
             </span>
           </div>
           <div className="grid grid-cols-1 gap-1.5">
             {THEME_PRESETS.map((preset) => {
-              const isSelected = config.name === preset.config.name;
+              const isSelected = JSON.stringify(preset.config) === configKey;
               return (
                 <button
                   key={preset.id}
                   type="button"
                   onClick={() => applyPreset(preset)}
+                  aria-pressed={isSelected}
                   className={`w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                     isSelected
                       ? 'border-zinc-600 bg-zinc-900 text-zinc-50'
@@ -79,7 +122,7 @@ export function ControlSidebar() {
                     <span
                       className="w-4 h-4 rounded-full border border-zinc-950 color-swatch"
                       style={{
-                        backgroundColor: `oklch(24% ${preset.config.neutralTint} ${preset.config.primaryHue})`,
+                        backgroundColor: `oklch(65% ${Math.max(0.12, preset.config.primaryChroma * 0.95)} ${resolveAccentHue(preset.config)})`,
                       }}
                     />
                   </div>
@@ -96,7 +139,7 @@ export function ControlSidebar() {
           <div className="flex items-center justify-between">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
               <Palette className="w-3.5 h-3.5 text-zinc-500" />
-              OKLCH Color Engine
+              Color
             </h2>
             <label
               className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-300 bg-zinc-900 border border-zinc-800 rounded-md px-1.5 py-0.5 cursor-pointer hover:border-zinc-700"
@@ -106,6 +149,7 @@ export function ControlSidebar() {
                 type="color"
                 value={system.ramps.primary[500].hex}
                 onChange={(e) => handleHexInput(e.target.value)}
+                aria-label="Brand color (hex)"
                 className="w-3.5 h-3.5 rounded-sm border-0 bg-transparent p-0 cursor-pointer"
               />
               <span>{system.ramps.primary[500].hex}</span>
@@ -124,6 +168,7 @@ export function ControlSidebar() {
               type="range"
               min={0}
               max={360}
+              aria-label="Brand hue"
               value={config.primaryHue}
               onChange={(e) =>
                 updateConfig({ primaryHue: Number(e.target.value) })
@@ -149,6 +194,7 @@ export function ControlSidebar() {
               min={0.02}
               max={0.3}
               step={0.005}
+              aria-label="Peak chroma"
               value={config.primaryChroma}
               onChange={(e) =>
                 updateConfig({ primaryChroma: Number(e.target.value) })
@@ -170,6 +216,7 @@ export function ControlSidebar() {
               min={0}
               max={0.035}
               step={0.001}
+              aria-label="Neutral tint"
               value={config.neutralTint}
               onChange={(e) =>
                 updateConfig({ neutralTint: Number(e.target.value) })
@@ -190,13 +237,15 @@ export function ControlSidebar() {
                 {accentHue}°
               </span>
             </div>
-            <div className="grid grid-cols-5 gap-1">
-              {HARMONIES.map((h) => (
+            {/* 3 + 2 layout: five equal buttons are too narrow for "Complement" */}
+            <div className="grid grid-cols-6 gap-1">
+              {HARMONIES.map((h, i) => (
                 <button
                   key={h.id}
                   type="button"
                   onClick={() => setHarmony(h.id)}
-                  className={`py-1.5 text-[10px] font-medium rounded-md border transition-colors cursor-pointer ${
+                  aria-pressed={config.harmony === h.id}
+                  className={`${i < 3 ? 'col-span-2' : 'col-span-3'} py-1.5 text-[11px] font-medium rounded-md border transition-colors cursor-pointer ${
                     config.harmony === h.id
                       ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
                       : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-zinc-200'
@@ -211,7 +260,8 @@ export function ControlSidebar() {
                 type="range"
                 min={0}
                 max={360}
-                value={config.customAccentHue}
+                aria-label="Custom accent hue"
+              value={config.customAccentHue}
                 onChange={(e) =>
                   updateConfig({ customAccentHue: Number(e.target.value) })
                 }
@@ -231,39 +281,37 @@ export function ControlSidebar() {
         <section className="space-y-3.5">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-1.5">
             <Type className="w-3.5 h-3.5 text-zinc-500" />
-            Typography Scale
+            Typography
           </h2>
 
-          <div className="grid grid-cols-2 gap-2">
-            <label className="space-y-1">
-              <span className="text-[11px] text-zinc-400 block">Display</span>
-              <select
-                value={config.displayFont}
-                onChange={(e) => updateConfig({ displayFont: e.target.value })}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
-              >
-                {FONT_OPTIONS.display.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="space-y-1">
-              <span className="text-[11px] text-zinc-400 block">Body</span>
-              <select
-                value={config.bodyFont}
-                onChange={(e) => updateConfig({ bodyFont: e.target.value })}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
-              >
-                {FONT_OPTIONS.body.map((f) => (
-                  <option key={f} value={f}>
-                    {f}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="grid grid-cols-1 gap-2">
+            {FONT_ROLES.map(({ role, key, label }) => {
+              const groups = FONT_OPTIONS[role];
+              const value = config[key];
+              const listed = Object.values(groups).some((fonts) => fonts.includes(value));
+              return (
+                <label key={key} className="space-y-1">
+                  <span className="text-[11px] text-zinc-400 block">{label}</span>
+                  <select
+                    value={value}
+                    onChange={(e) => updateConfig({ [key]: e.target.value })}
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-md px-2 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
+                  >
+                    {/* Keep fonts from older share links selectable */}
+                    {!listed && <option value={value}>{value}</option>}
+                    {Object.entries(groups).map(([group, fonts]) => (
+                      <optgroup key={group} label={group}>
+                        {fonts.map((f) => (
+                          <option key={f} value={f}>
+                            {f}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
           </div>
 
           <label className="space-y-1 block">
@@ -295,6 +343,7 @@ export function ControlSidebar() {
               min={14}
               max={18}
               step={1}
+              aria-label="Base font size"
               value={config.baseFontSize}
               onChange={(e) =>
                 updateConfig({ baseFontSize: Number(e.target.value) })
@@ -325,6 +374,7 @@ export function ControlSidebar() {
               min={0}
               max={20}
               step={1}
+              aria-label="Base radius"
               value={config.radiusBase}
               onChange={(e) =>
                 updateConfig({ radiusBase: Number(e.target.value) })
@@ -345,6 +395,7 @@ export function ControlSidebar() {
               min={0.85}
               max={1.25}
               step={0.05}
+              aria-label="Spacing density"
               value={config.spacingScale}
               onChange={(e) =>
                 updateConfig({ spacingScale: Number(e.target.value) })
@@ -355,5 +406,6 @@ export function ControlSidebar() {
         </section>
       </div>
     </aside>
+    </>
   );
 }

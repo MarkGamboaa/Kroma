@@ -8,18 +8,41 @@ export interface ThemePreset {
   config: ThemeConfig;
 }
 
+// Grouped for <optgroup>; every name must be a Google Fonts family (see lib/fonts.ts).
 export const FONT_OPTIONS = {
-  display: [
-    'Bricolage Grotesque',
-    'Space Grotesk',
-    'Fraunces',
-    'Instrument Serif',
-    'Plus Jakarta Sans',
-    'Inter',
-  ],
-  body: ['Inter', 'DM Sans', 'Plus Jakarta Sans', 'Space Grotesk'],
-  mono: ['JetBrains Mono', 'ui-monospace'],
-};
+  display: {
+    Sans: [
+      'Bricolage Grotesque',
+      'Space Grotesk',
+      'Plus Jakarta Sans',
+      'Inter',
+      'Manrope',
+      'Sora',
+      'Outfit',
+      'Syne',
+      'Archivo',
+    ],
+    Serif: [
+      'Fraunces',
+      'Instrument Serif',
+      'Playfair Display',
+      'DM Serif Display',
+      'Newsreader',
+      'Young Serif',
+    ],
+  },
+  body: {
+    Sans: ['Inter', 'DM Sans', 'Plus Jakarta Sans', 'Space Grotesk', 'Manrope', 'IBM Plex Sans', 'Work Sans'],
+    Serif: ['Source Serif 4', 'Literata'],
+  },
+  mono: {
+    Mono: ['JetBrains Mono', 'IBM Plex Mono', 'Fira Code', 'Space Mono'],
+  },
+} satisfies Record<string, Record<string, string[]>>;
+
+export const ALL_FONTS = [
+  ...new Set(Object.values(FONT_OPTIONS).flatMap((groups) => Object.values(groups).flat())),
+];
 
 export const TYPE_RATIOS = [
   { label: 'Minor Second (1.067)', value: 1.067 },
@@ -33,7 +56,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'linear-indigo',
     label: 'Cobalt Studio',
-    tagline: 'Crisp SaaS indigo with cool slate neutrals',
+    tagline: 'Indigo · Plus Jakarta Sans',
     config: {
       name: 'Cobalt Studio',
       primaryHue: 258,
@@ -53,7 +76,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'editorial-terracotta',
     label: 'Editorial Clay',
-    tagline: 'Warm terracotta with Fraunces serif typography',
+    tagline: 'Terracotta · Fraunces serif',
     config: {
       name: 'Editorial Clay',
       primaryHue: 36,
@@ -73,7 +96,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'emerald-fintech',
     label: 'Pine Ledger',
-    tagline: 'Trustworthy emerald fintech with sharp geometry',
+    tagline: 'Emerald · Bricolage Grotesque',
     config: {
       name: 'Pine Ledger',
       primaryHue: 156,
@@ -93,7 +116,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'swiss-mono',
     label: 'Swiss Signal',
-    tagline: 'High-contrast vermilion on pure neutral paper',
+    tagline: 'Vermilion · Space Grotesk',
     config: {
       name: 'Swiss Signal',
       primaryHue: 26,
@@ -113,7 +136,7 @@ export const THEME_PRESETS: ThemePreset[] = [
   {
     id: 'nordic-ocean',
     label: 'Fjord Cyan',
-    tagline: 'Airy Nordic cyan with generous soft corners',
+    tagline: 'Cyan · Bricolage Grotesque',
     config: {
       name: 'Fjord Cyan',
       primaryHue: 218,
@@ -140,6 +163,10 @@ interface TokenStudioState {
   previewMode: PreviewMode;
   activeTab: PreviewTab;
   exportOpen: boolean;
+  sidebarOpen: boolean;
+  past: ThemeConfig[];
+  undo: () => void;
+  setSidebarOpen: (open: boolean) => void;
   updateConfig: (patch: Partial<ThemeConfig>) => void;
   applyPreset: (preset: ThemePreset) => void;
   setPreviewMode: (mode: PreviewMode) => void;
@@ -193,30 +220,48 @@ function getInitialConfig(): ThemeConfig {
   return base;
 }
 
+const HISTORY_LIMIT = 50;
+let lastEditAt = 0;
+
+// Snapshot the current config before a change; rapid edits (a slider drag) share one snapshot.
+function withHistory(state: TokenStudioState, config: ThemeConfig, coalesce = false) {
+  const now = Date.now();
+  const skip = coalesce && now - lastEditAt < 500;
+  lastEditAt = coalesce ? now : 0;
+  return {
+    config,
+    past: skip ? state.past : [...state.past, state.config].slice(-HISTORY_LIMIT),
+  };
+}
+
 export const useTokenStore = create<TokenStudioState>((set) => ({
   config: getInitialConfig(),
   previewMode: 'light',
   activeTab: 'components',
   exportOpen: false,
+  sidebarOpen: false,
+  past: [],
+
+  undo: () =>
+    set((state) => {
+      if (!state.past.length) return state;
+      lastEditAt = 0;
+      return { config: state.past[state.past.length - 1], past: state.past.slice(0, -1) };
+    }),
+
+  setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
 
   updateConfig: (patch) =>
-    set((state) => ({
-      config: { ...state.config, ...patch },
-    })),
+    set((state) => withHistory(state, { ...state.config, ...patch }, true)),
 
-  applyPreset: (preset) =>
-    set({
-      config: { ...preset.config },
-    }),
+  applyPreset: (preset) => set((state) => withHistory(state, { ...preset.config })),
 
   setPreviewMode: (previewMode) => set({ previewMode }),
   setActiveTab: (activeTab) => set({ activeTab }),
   setExportOpen: (exportOpen) => set({ exportOpen }),
 
   setHarmony: (harmony) =>
-    set((state) => ({
-      config: { ...state.config, harmony },
-    })),
+    set((state) => withHistory(state, { ...state.config, harmony })),
 
   randomize: () =>
     set((state) => {
@@ -225,12 +270,11 @@ export const useTokenStore = create<TokenStudioState>((set) => ({
       const tint = Number((0.004 + Math.random() * 0.02).toFixed(3));
       const harmonies: HarmonyMode[] = ['analogous', 'complementary', 'triadic', 'split'];
       const harmony = harmonies[Math.floor(Math.random() * harmonies.length)];
-      const displayFont =
-        FONT_OPTIONS.display[Math.floor(Math.random() * FONT_OPTIONS.display.length)];
+      const displayFonts = Object.values(FONT_OPTIONS.display).flat();
+      const displayFont = displayFonts[Math.floor(Math.random() * displayFonts.length)];
       const radiusBase = [2, 6, 8, 10, 14, 16][Math.floor(Math.random() * 6)];
 
-      return {
-        config: {
+      return withHistory(state, {
           ...state.config,
           name: `Custom #${hue}`,
           primaryHue: hue,
@@ -239,7 +283,15 @@ export const useTokenStore = create<TokenStudioState>((set) => ({
           harmony,
           displayFont,
           radiusBase,
-        },
-      };
+      });
     }),
 }));
+
+// Keep the URL in sync so a refresh (or copying the address bar) never loses the theme.
+if (typeof window !== 'undefined') {
+  useTokenStore.subscribe((state, prev) => {
+    if (state.config !== prev.config) {
+      window.history.replaceState(null, '', `#theme=${encodeConfigToHash(state.config)}`);
+    }
+  });
+}

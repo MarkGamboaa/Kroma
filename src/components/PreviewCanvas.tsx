@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -20,12 +20,17 @@ import {
   type SemanticTokens,
   type ThemeConfig,
 } from '../lib/tokens';
-import { useTokenStore } from '../store/useTokenStore';
+import { loadFont } from '../lib/fonts';
+import { ALL_FONTS, useTokenStore } from '../store/useTokenStore';
 
 export function PreviewCanvas() {
   const { config, previewMode, activeTab } = useTokenStore();
   const system = useMemo(() => generateDesignSystem(config), [config]);
   const semantic = system.semantic[previewMode];
+
+  useEffect(() => {
+    for (const f of [config.displayFont, config.bodyFont, config.monoFont]) loadFont(f, ALL_FONTS);
+  }, [config.displayFont, config.bodyFont, config.monoFont]);
 
   // Inject CSS custom properties onto the isolated preview surface
   const cssVars = useMemo(() => {
@@ -164,15 +169,6 @@ function ProductUiPreview({
               />
               {config.name}
             </span>
-            <span
-              style={{
-                color: semantic.textMuted,
-                fontSize: `${tXs.rem}rem`,
-                fontFamily: 'var(--ts-font-mono)',
-              }}
-            >
-              v2.4 · Live System Preview
-            </span>
           </div>
           <h1
             style={{
@@ -184,7 +180,7 @@ function ProductUiPreview({
               color: semantic.textPrimary,
             }}
           >
-            Revenue &amp; Design Health
+            Overview
           </h1>
         </div>
 
@@ -358,29 +354,10 @@ function ProductUiPreview({
                   fontWeight: 600,
                 }}
               >
-                Alert Rules &amp; Form Controls
+                Notifications
               </h2>
               <Bell className="w-4 h-4" style={{ color: semantic.textMuted }} />
             </div>
-            <p
-              style={{
-                color: semantic.textSecondary,
-                fontSize: `${tSm.rem}rem`,
-              }}
-            >
-              Native HTML controls automatically inherit your accessible{' '}
-              <code
-                style={{
-                  fontFamily: 'var(--ts-font-mono)',
-                  backgroundColor: semantic.surfaceSubtle,
-                  padding: '1px 5px',
-                  borderRadius: 'var(--ts-radius-sm)',
-                }}
-              >
-                accent-color
-              </code>{' '}
-              and surface tokens.
-            </p>
           </div>
 
           {/* Native Checkboxes & Radios */}
@@ -591,7 +568,7 @@ function ProductUiPreview({
                   className="font-semibold"
                   style={{ fontFamily: 'var(--ts-font-display)' }}
                 >
-                  Design System Pro
+                  Pro plan
                 </span>
               </div>
               <span
@@ -635,9 +612,9 @@ function ProductUiPreview({
               }}
             >
               {[
-                'Unlimited OKLCH palettes & ramps',
-                'Figma Variables & Tailwind v4 sync',
-                'Automated WCAG contrast guardrails',
+                'Unlimited projects',
+                'Priority support',
+                'SSO and audit log',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <CheckCircle2
@@ -668,14 +645,14 @@ function ProductUiPreview({
             {[
               {
                 icon: CheckCircle2,
-                title: 'Tokens synced to production',
+                title: 'Deploy finished',
                 bg: semantic.successSubtle,
                 fg: semantic.successFg,
                 accent: semantic.success,
               },
               {
                 icon: AlertTriangle,
-                title: '2 muted pairs approach AA threshold',
+                title: 'Storage is 80% full',
                 bg: semantic.warningSubtle,
                 fg: semantic.warningFg,
                 accent: semantic.warning,
@@ -757,11 +734,10 @@ function ColorsAndContrastView({
           className="text-2xl font-bold mb-1"
           style={{ fontFamily: 'var(--ts-font-display)' }}
         >
-          OKLCH Gamut-Mapped Ramps
+          Color ramps
         </h2>
         <p className="text-sm" style={{ color: semantic.textSecondary }}>
-          Perceptually uniform 11-step scales clamped safely to sRGB. Click any
-          swatch to copy its hex value.
+          Click a swatch to copy its hex value.
         </p>
       </div>
 
@@ -835,11 +811,10 @@ function ColorsAndContrastView({
             className="text-lg font-bold"
             style={{ fontFamily: 'var(--ts-font-display)' }}
           >
-            WCAG 2.1 Contrast Guardrails ({previewMode} mode)
+            Contrast ({previewMode} mode)
           </h3>
           <p className="text-xs" style={{ color: semantic.textSecondary }}>
-            Every critical foreground/background pair is evaluated live with
-            both ratio and icon-backed status.
+            WCAG 2.1 ratios. Body text needs 4.5:1 to pass AA.
           </p>
         </div>
 
@@ -931,7 +906,7 @@ function TypographyView({
           className="text-2xl font-bold mb-1"
           style={{ fontFamily: 'var(--ts-font-display)' }}
         >
-          Modular Type &amp; Shape Scale
+          Type scale
         </h2>
         <p className="text-sm" style={{ color: semantic.textSecondary }}>
           Display: <strong>{config.displayFont}</strong> · Body:{' '}
@@ -959,7 +934,7 @@ function TypographyView({
               style={{ borderColor: semantic.borderSubtle }}
             >
               <div
-                className="w-36 shrink-0 flex items-center gap-2 text-xs"
+                className="sm:w-52 shrink-0 flex items-center gap-2 text-xs whitespace-nowrap"
                 style={{
                   fontFamily: 'var(--ts-font-mono)',
                   color: semantic.textMuted,
@@ -979,7 +954,7 @@ function TypographyView({
                 <span>({step.rem}rem)</span>
               </div>
               <div
-                className="truncate"
+                className="min-w-0 flex-1 text-pretty"
                 style={{
                   fontFamily: isDisplay
                     ? 'var(--ts-font-display)'
@@ -990,7 +965,7 @@ function TypographyView({
                   fontWeight: isDisplay ? 700 : 400,
                 }}
               >
-                Design tokens bridge visual intent and production code.
+                The quick brown fox jumps over the lazy dog.
               </div>
             </div>
           );
@@ -1003,7 +978,7 @@ function TypographyView({
           className="text-lg font-bold"
           style={{ fontFamily: 'var(--ts-font-display)' }}
         >
-          Border Radius Tokens
+          Radius
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {Object.entries(system.radii).map(([key, val]) => (
@@ -1072,11 +1047,10 @@ function TokenMapView({
           className="text-2xl font-bold mb-1"
           style={{ fontFamily: 'var(--ts-font-display)' }}
         >
-          Resolved Semantic Tokens
+          Semantic tokens
         </h2>
         <p className="text-sm" style={{ color: semantic.textSecondary }}>
-          Layer 2 tokens map primitives to UI roles. Click any row to copy its
-          CSS variable reference.
+          Click a row to copy its CSS variable.
         </p>
       </div>
 
