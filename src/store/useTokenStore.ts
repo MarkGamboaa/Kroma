@@ -155,12 +155,50 @@ export const THEME_PRESETS: ThemePreset[] = [
   },
 ];
 
-export type PreviewMode = 'light' | 'dark';
+export type PreviewMode = 'light' | 'dark' | 'split';
 export type PreviewTab = 'components' | 'colors' | 'typography' | 'tokens';
 export type AppView = 'landing' | 'workbench';
 export type AppTheme = 'light' | 'dark';
 
+export interface SavedTheme {
+  id: string;
+  name: string;
+  config: ThemeConfig;
+  savedAt: number;
+}
+
 const APP_THEME_STORAGE_KEY = 'kroma-app-theme';
+const SAVED_THEMES_STORAGE_KEY = 'kroma-saved-themes';
+
+function loadSavedThemes(): SavedTheme[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(SAVED_THEMES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is SavedTheme =>
+        Boolean(item) &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        Boolean(item.config) &&
+        typeof item.config.primaryHue === 'number' &&
+        typeof item.config.primaryChroma === 'number'
+    );
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedThemes(themes: SavedTheme[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(SAVED_THEMES_STORAGE_KEY, JSON.stringify(themes));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 function getInitialAppTheme(): AppTheme {
   if (typeof window !== 'undefined') {
@@ -188,10 +226,17 @@ function syncAppThemeDom(theme: AppTheme): void {
   }
 }
 
+export interface BrandLogo {
+  url: string;
+  name: string;
+}
+
 interface TokenStudioState {
   view: AppView;
   appTheme: AppTheme;
   config: ThemeConfig;
+  savedThemes: SavedTheme[];
+  brandLogo: BrandLogo | null;
   previewMode: PreviewMode;
   activeTab: PreviewTab;
   exportOpen: boolean;
@@ -199,6 +244,11 @@ interface TokenStudioState {
   past: ThemeConfig[];
   setAppTheme: (theme: AppTheme) => void;
   toggleAppTheme: () => void;
+  setBrandLogo: (logo: BrandLogo | null) => void;
+  saveCurrentTheme: (name: string) => void;
+  renameSavedTheme: (id: string, name: string) => void;
+  deleteSavedTheme: (id: string) => void;
+  applySavedTheme: (theme: SavedTheme) => void;
   openWorkbench: (configOverride?: ThemeConfig) => void;
   openLanding: () => void;
   undo: () => void;
@@ -283,6 +333,8 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   view: getInitialView(),
   appTheme: getInitialAppTheme(),
   config: getInitialConfig(),
+  savedThemes: loadSavedThemes(),
+  brandLogo: null,
   previewMode: 'light',
   activeTab: 'components',
   exportOpen: false,
@@ -292,6 +344,61 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   setAppTheme: (appTheme) => set({ appTheme }),
   toggleAppTheme: () =>
     set((state) => ({ appTheme: state.appTheme === 'dark' ? 'light' : 'dark' })),
+  setBrandLogo: (brandLogo) => set({ brandLogo }),
+
+  saveCurrentTheme: (rawName) =>
+    set((state) => {
+      const name = rawName.trim() || state.config.name || 'Custom Theme';
+      const id =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `theme-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const nextConfig: ThemeConfig = { ...state.config, name };
+      const entry: SavedTheme = {
+        id,
+        name,
+        config: nextConfig,
+        savedAt: Date.now(),
+      };
+      const savedThemes = [entry, ...state.savedThemes];
+      persistSavedThemes(savedThemes);
+      return {
+        savedThemes,
+        config: nextConfig,
+      };
+    }),
+
+  renameSavedTheme: (id, rawName) =>
+    set((state) => {
+      const name = rawName.trim();
+      if (!name) return state;
+      const target = state.savedThemes.find((t) => t.id === id);
+      if (!target) return state;
+      const wasActive =
+        JSON.stringify(target.config) === JSON.stringify(state.config);
+      const savedThemes = state.savedThemes.map((t) =>
+        t.id === id
+          ? { ...t, name, config: { ...t.config, name } }
+          : t
+      );
+      persistSavedThemes(savedThemes);
+      return {
+        savedThemes,
+        ...(wasActive ? { config: { ...state.config, name } } : {}),
+      };
+    }),
+
+  deleteSavedTheme: (id) =>
+    set((state) => {
+      const savedThemes = state.savedThemes.filter((t) => t.id !== id);
+      persistSavedThemes(savedThemes);
+      return { savedThemes };
+    }),
+
+  applySavedTheme: (theme) =>
+    set((state) =>
+      withHistory(state, { ...THEME_PRESETS[0].config, ...theme.config })
+    ),
 
   openWorkbench: (configOverride) => {
     const state = get();

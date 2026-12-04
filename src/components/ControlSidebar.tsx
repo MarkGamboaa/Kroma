@@ -1,5 +1,16 @@
-import { useEffect, useMemo } from 'react';
-import { Palette, SlidersHorizontal, Type, Layers, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BookmarkPlus,
+  Check,
+  ChevronDown,
+  Layers,
+  Palette,
+  Pencil,
+  SlidersHorizontal,
+  Trash2,
+  Type,
+  X,
+} from 'lucide-react';
 import {
   generateDesignSystem,
   hexToOklchControls,
@@ -12,6 +23,7 @@ import {
   TYPE_RATIOS,
   useTokenStore,
 } from '../store/useTokenStore';
+import { ImagePaletteExtractor } from './ImagePaletteExtractor';
 
 const HARMONIES: Array<{ id: HarmonyMode; label: string }> = [
   { id: 'analogous', label: 'Analogous' },
@@ -28,20 +40,75 @@ const FONT_ROLES = [
 ] as const;
 
 export function ControlSidebar() {
-  const { config, updateConfig, applyPreset, setHarmony, sidebarOpen, setSidebarOpen } =
-    useTokenStore();
+  const {
+    config,
+    savedThemes,
+    updateConfig,
+    applyPreset,
+    saveCurrentTheme,
+    renameSavedTheme,
+    deleteSavedTheme,
+    applySavedTheme,
+    setHarmony,
+    sidebarOpen,
+    setSidebarOpen,
+  } = useTokenStore();
   const system = useMemo(() => generateDesignSystem(config), [config]);
   const accentHue = resolveAccentHue(config);
   const configKey = JSON.stringify(config);
-  const namedPreset = THEME_PRESETS.find((p) => p.config.name === config.name);
-  const modified = !!namedPreset && JSON.stringify(namedPreset.config) !== configKey;
+  const namedStarter = THEME_PRESETS.find((p) => p.config.name === config.name);
+  const namedSaved = savedThemes.find((t) => t.name === config.name);
+  const modified =
+    (!!namedStarter && JSON.stringify(namedStarter.config) !== configKey) ||
+    (!!namedSaved && JSON.stringify(namedSaved.config) !== configKey);
+
+  const [presetsOpen, setPresetsOpen] = useState(false);
+  const [savingOpen, setSavingOpen] = useState(false);
+  const [saveName, setSaveName] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState('');
+  const presetMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!sidebarOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setSidebarOpen(false);
+    if (!presetsOpen) {
+      setRenamingId(null);
+      return;
+    }
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        presetMenuRef.current &&
+        !presetMenuRef.current.contains(e.target as Node)
+      ) {
+        setPresetsOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [presetsOpen]);
+
+  useEffect(() => {
+    if (!sidebarOpen && !presetsOpen && !savingOpen && !renamingId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (renamingId) {
+        setRenamingId(null);
+        return;
+      }
+      if (savingOpen) {
+        setSavingOpen(false);
+        return;
+      }
+      if (presetsOpen) {
+        setPresetsOpen(false);
+        return;
+      }
+      if (sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sidebarOpen, setSidebarOpen]);
+  }, [sidebarOpen, presetsOpen, savingOpen, renamingId, setSidebarOpen]);
 
   const handleHexInput = (hex: string) => {
     const converted = hexToOklchControls(hex);
@@ -77,60 +144,286 @@ export function ControlSidebar() {
         </button>
       </div>
       <div className="flex-1 overflow-y-auto studio-scroll p-4 space-y-6">
-        {/* Curated Presets */}
+        {/* Compact Presets Dropdown + Local Saved Themes */}
         <section>
-          <div className="flex items-center justify-between mb-2.5">
+          <div className="flex items-center justify-between mb-2 gap-2">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
               Presets
             </h2>
-            <span className="text-[10px] font-mono text-stone-500 dark:text-zinc-500">
-              {config.name}
-              {modified && <span className="text-amber-600 dark:text-amber-400/90"> · Modified</span>}
-            </span>
+            <div className="flex items-center gap-2">
+              {modified && (
+                <span className="text-[10px] font-mono text-amber-600 dark:text-amber-400/90">
+                  Modified
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSaveName(config.name);
+                  setSavingOpen((o) => !o);
+                }}
+                title="Save current theme locally"
+                className="px-2 py-0.5 rounded-md border border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 text-[10px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <BookmarkPlus className="w-3 h-3" />
+                <span>Save</span>
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 gap-1.5">
-            {THEME_PRESETS.map((preset) => {
-              const isSelected = JSON.stringify(preset.config) === configKey;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  aria-pressed={isSelected}
-                  className={`w-full text-left px-2.5 py-2 rounded-lg border transition-all flex items-center justify-between gap-2 cursor-pointer ${
-                    isSelected
-                      ? 'border-stone-400 dark:border-zinc-600 bg-stone-100 dark:bg-zinc-900 text-stone-950 dark:text-zinc-50'
-                      : 'border-stone-200 dark:border-zinc-800/80 bg-stone-50/70 dark:bg-zinc-900/40 text-stone-700 dark:text-zinc-300 hover:border-stone-300 dark:hover:border-zinc-700 hover:bg-stone-100/80 dark:hover:bg-zinc-900/80'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium truncate">
-                      {preset.label}
+
+          {savingOpen && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                saveCurrentTheme(saveName);
+                setSavingOpen(false);
+              }}
+              className="mb-2 flex items-center gap-1.5"
+            >
+              <input
+                type="text"
+                value={saveName}
+                onChange={(e) => setSaveName(e.target.value)}
+                placeholder="Theme name..."
+                aria-label="New theme name"
+                autoFocus
+                className="flex-1 min-w-0 bg-stone-50 dark:bg-zinc-900 border border-stone-300 dark:border-zinc-700 rounded-md px-2.5 py-1.5 text-xs text-stone-900 dark:text-zinc-100 focus:outline-none focus:border-stone-500 dark:focus:border-zinc-500"
+              />
+              <button
+                type="submit"
+                className="px-2.5 py-1.5 rounded-md bg-stone-900 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-semibold hover:bg-stone-800 dark:hover:bg-white cursor-pointer shrink-0"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => setSavingOpen(false)}
+                aria-label="Cancel saving theme"
+                className="p-1.5 rounded-md text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-white cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </form>
+          )}
+
+          <div ref={presetMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setPresetsOpen((o) => !o)}
+              aria-haspopup="listbox"
+              aria-expanded={presetsOpen}
+              className="w-full px-3 py-2 rounded-lg border border-stone-200 dark:border-zinc-800 bg-stone-50/80 dark:bg-zinc-900/70 hover:border-stone-300 dark:hover:border-zinc-700 text-left flex items-center justify-between gap-2 transition-colors cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center -space-x-1 shrink-0">
+                  <span
+                    className="w-4 h-4 rounded-full border border-white dark:border-zinc-950 color-swatch"
+                    style={{ backgroundColor: system.ramps.primary[500].hex }}
+                  />
+                  <span
+                    className="w-4 h-4 rounded-full border border-white dark:border-zinc-950 color-swatch"
+                    style={{ backgroundColor: system.ramps.accent[500].hex }}
+                  />
+                </div>
+                <span className="text-xs font-medium text-stone-900 dark:text-zinc-100 truncate">
+                  {config.name}
+                </span>
+              </div>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 shrink-0 transition-transform duration-150 ${
+                  presetsOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {presetsOpen && (
+              <div
+                role="listbox"
+                aria-label="Theme presets"
+                className="absolute left-0 right-0 mt-1.5 z-30 max-h-80 overflow-y-auto studio-scroll rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl p-1.5 space-y-1"
+              >
+                {savedThemes.length > 0 && (
+                  <>
+                    <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-zinc-500">
+                      Saved Themes
                     </div>
-                    <div className="text-[10px] text-stone-500 dark:text-zinc-500 truncate">
-                      {preset.tagline}
+                    {savedThemes.map((saved) => {
+                      const isSelected = JSON.stringify(saved.config) === configKey;
+                      const isRenaming = renamingId === saved.id;
+
+                      if (isRenaming) {
+                        return (
+                          <form
+                            key={saved.id}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              renameSavedTheme(saved.id, renameDraft);
+                              setRenamingId(null);
+                            }}
+                            className="px-1.5 py-1 flex items-center gap-1"
+                          >
+                            <input
+                              type="text"
+                              value={renameDraft}
+                              onChange={(e) => setRenameDraft(e.target.value)}
+                              aria-label="Rename saved theme"
+                              autoFocus
+                              className="flex-1 min-w-0 bg-stone-50 dark:bg-zinc-950 border border-stone-300 dark:border-zinc-700 rounded-md px-2 py-1 text-xs text-stone-900 dark:text-zinc-100 focus:outline-none"
+                            />
+                            <button
+                              type="submit"
+                              aria-label="Confirm rename"
+                              className="p-1 rounded-md text-emerald-600 dark:text-emerald-400 hover:bg-stone-100 dark:hover:bg-zinc-800 cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRenamingId(null)}
+                              aria-label="Cancel rename"
+                              className="p-1 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-zinc-200 cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </form>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={saved.id}
+                          className={`w-full px-2 py-1.5 rounded-lg transition-colors flex items-center justify-between gap-2 ${
+                            isSelected
+                              ? 'bg-stone-100 dark:bg-zinc-800 text-stone-950 dark:text-zinc-50'
+                              : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              applySavedTheme(saved);
+                              setPresetsOpen(false);
+                            }}
+                            className="flex-1 min-w-0 text-left flex items-center gap-2.5 cursor-pointer"
+                          >
+                            <div className="flex items-center -space-x-1 shrink-0">
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white dark:border-zinc-900 color-swatch"
+                                style={{
+                                  backgroundColor: `oklch(60% ${saved.config.primaryChroma} ${saved.config.primaryHue})`,
+                                }}
+                              />
+                              <span
+                                className="w-3.5 h-3.5 rounded-full border border-white dark:border-zinc-900 color-swatch"
+                                style={{
+                                  backgroundColor: `oklch(65% ${Math.max(0.12, saved.config.primaryChroma * 0.95)} ${resolveAccentHue(saved.config)})`,
+                                }}
+                              />
+                            </div>
+                            <span className="text-xs font-medium truncate">
+                              {saved.name}
+                            </span>
+                          </button>
+
+                          <div className="flex items-center gap-0.5 shrink-0">
+                            {isSelected && (
+                              <Check className="w-3 h-3 text-stone-600 dark:text-zinc-300 mr-0.5" />
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setRenamingId(saved.id);
+                                setRenameDraft(saved.name);
+                              }}
+                              title="Rename theme"
+                              aria-label={`Rename ${saved.name}`}
+                              className="p-1 rounded-md text-stone-400 hover:text-stone-800 dark:hover:text-zinc-100 hover:bg-stone-200/70 dark:hover:bg-zinc-700 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteSavedTheme(saved.id);
+                              }}
+                              title="Delete theme"
+                              aria-label={`Delete ${saved.name}`}
+                              className="p-1 rounded-md text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-stone-200/70 dark:hover:bg-zinc-700 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    <hr className="border-stone-200 dark:border-zinc-800 my-1" />
+                    <div className="px-2 pt-0.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-stone-400 dark:text-zinc-500">
+                      Starter Presets
                     </div>
-                  </div>
-                  <div className="flex items-center -space-x-1 shrink-0">
-                    <span
-                      className="w-4 h-4 rounded-full border border-white dark:border-zinc-950 color-swatch"
-                      style={{
-                        backgroundColor: `oklch(60% ${preset.config.primaryChroma} ${preset.config.primaryHue})`,
+                  </>
+                )}
+
+                {THEME_PRESETS.map((preset) => {
+                  const isSelected = JSON.stringify(preset.config) === configKey;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        applyPreset(preset);
+                        setPresetsOpen(false);
                       }}
-                    />
-                    <span
-                      className="w-4 h-4 rounded-full border border-white dark:border-zinc-950 color-swatch"
-                      style={{
-                        backgroundColor: `oklch(65% ${Math.max(0.12, preset.config.primaryChroma * 0.95)} ${resolveAccentHue(preset.config)})`,
-                      }}
-                    />
-                  </div>
-                </button>
-              );
-            })}
+                      className={`w-full text-left px-2.5 py-2 rounded-lg transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                        isSelected
+                          ? 'bg-stone-100 dark:bg-zinc-800 text-stone-950 dark:text-zinc-50'
+                          : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center -space-x-1 shrink-0">
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white dark:border-zinc-900 color-swatch"
+                            style={{
+                              backgroundColor: `oklch(60% ${preset.config.primaryChroma} ${preset.config.primaryHue})`,
+                            }}
+                          />
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-white dark:border-zinc-900 color-swatch"
+                            style={{
+                              backgroundColor: `oklch(65% ${Math.max(0.12, preset.config.primaryChroma * 0.95)} ${resolveAccentHue(preset.config)})`,
+                            }}
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium truncate">
+                            {preset.label}
+                          </div>
+                          <div className="text-[10px] text-stone-500 dark:text-zinc-400 truncate">
+                            {preset.tagline}
+                          </div>
+                        </div>
+                      </div>
+                      {isSelected && (
+                        <Check className="w-3.5 h-3.5 text-stone-700 dark:text-zinc-200 shrink-0" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </section>
+
+        {/* Extract Theme from Logo / Image */}
+        <ImagePaletteExtractor />
 
         <hr className="border-stone-200 dark:border-zinc-800/80" />
 

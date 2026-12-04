@@ -4,6 +4,8 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Moon,
+  Sun,
   XCircle,
 } from 'lucide-react';
 import {
@@ -15,103 +17,194 @@ import {
   type ThemeConfig,
 } from '../lib/tokens';
 import { loadFont } from '../lib/fonts';
-import { ALL_FONTS, useTokenStore } from '../store/useTokenStore';
-import { ProductUiShowcase } from './preview/ProductViews';
+import { ALL_FONTS, useTokenStore, type PreviewTab } from '../store/useTokenStore';
+import {
+  ProductUiShowcase,
+  type PreviewTemplateId,
+} from './preview/ProductViews';
+
+type ConcreteMode = 'light' | 'dark';
+
+function buildPreviewVars(
+  semantic: SemanticTokens,
+  config: ThemeConfig,
+  radii: GeneratedSystem['radii']
+): CSSProperties {
+  const vars: Record<string, string> = {
+    '--ts-canvas': semantic.surfaceCanvas,
+    '--ts-card': semantic.surfaceCard,
+    '--ts-surface-subtle': semantic.surfaceSubtle,
+    '--ts-text-primary': semantic.textPrimary,
+    '--ts-text-secondary': semantic.textSecondary,
+    '--ts-text-muted': semantic.textMuted,
+    '--ts-border-subtle': semantic.borderSubtle,
+    '--ts-border-strong': semantic.borderStrong,
+    '--ts-primary': semantic.primary,
+    '--ts-primary-hover': semantic.primaryHover,
+    '--ts-primary-fg': semantic.primaryFg,
+    '--ts-primary-subtle': semantic.primarySubtle,
+    '--ts-primary-subtle-fg': semantic.primarySubtleFg,
+    '--ts-accent': semantic.accent,
+    '--ts-accent-fg': semantic.accentFg,
+    '--ts-success': semantic.success,
+    '--ts-success-subtle': semantic.successSubtle,
+    '--ts-success-fg': semantic.successFg,
+    '--ts-warning': semantic.warning,
+    '--ts-warning-subtle': semantic.warningSubtle,
+    '--ts-warning-fg': semantic.warningFg,
+    '--ts-danger': semantic.danger,
+    '--ts-danger-subtle': semantic.dangerSubtle,
+    '--ts-danger-fg': semantic.dangerFg,
+    '--ts-font-display': `"${config.displayFont}", system-ui, sans-serif`,
+    '--ts-font-body': `"${config.bodyFont}", system-ui, sans-serif`,
+    '--ts-font-mono': `"${config.monoFont}", ui-monospace, monospace`,
+    '--ts-radius-sm': `${radii.sm}px`,
+    '--ts-radius-md': `${radii.md}px`,
+    '--ts-radius-lg': `${radii.lg}px`,
+    '--ts-radius-xl': `${radii.xl}px`,
+    '--ts-space': String(config.spacingScale),
+  };
+  return vars as CSSProperties;
+}
+
+function PreviewPane({
+  mode,
+  config,
+  system,
+  activeTab,
+  productTemplate,
+  onProductTemplateChange,
+  showModeHeader = false,
+}: {
+  mode: ConcreteMode;
+  config: ThemeConfig;
+  system: GeneratedSystem;
+  activeTab: PreviewTab;
+  productTemplate: PreviewTemplateId;
+  onProductTemplateChange: (next: PreviewTemplateId) => void;
+  showModeHeader?: boolean;
+}) {
+  const semantic = system.semantic[mode];
+  const cssVars = useMemo(
+    () => buildPreviewVars(semantic, config, system.radii),
+    [semantic, config, system.radii]
+  );
+
+  return (
+    <div
+      data-mode={mode}
+      className="preview-surface min-h-full rounded-2xl border border-stone-200 dark:border-zinc-800/80 shadow-xl dark:shadow-2xl transition-colors duration-200 overflow-hidden"
+      style={{
+        ...cssVars,
+        backgroundColor: semantic.surfaceCanvas,
+        color: semantic.textPrimary,
+        accentColor: semantic.primary,
+        fontFamily: `var(--ts-font-body)`,
+        fontSize: `${config.baseFontSize}px`,
+      }}
+    >
+      {showModeHeader && (
+        <div
+          className="px-4 py-2 flex items-center justify-between text-xs font-medium"
+          style={{
+            backgroundColor: semantic.surfaceCard,
+            borderBottom: `1px solid ${semantic.borderSubtle}`,
+            color: semantic.textMuted,
+          }}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            {mode === 'light' ? (
+              <Sun className="w-3.5 h-3.5" />
+            ) : (
+              <Moon className="w-3.5 h-3.5" />
+            )}
+            <span>{mode === 'light' ? 'Light mode' : 'Dark mode'}</span>
+          </span>
+          <span style={{ fontFamily: 'var(--ts-font-mono)' }}>
+            {semantic.surfaceCanvas}
+          </span>
+        </div>
+      )}
+
+      <div
+        className={showModeHeader ? 'mx-auto' : 'max-w-5xl mx-auto'}
+        style={{
+          padding: `${Math.round((showModeHeader ? 20 : 32) * config.spacingScale)}px`,
+        }}
+      >
+        {activeTab === 'components' && (
+          <ProductUiShowcase
+            config={config}
+            system={system}
+            semantic={semantic}
+            template={productTemplate}
+            onTemplateChange={onProductTemplateChange}
+          />
+        )}
+        {activeTab === 'colors' && (
+          <ColorsAndContrastView
+            system={system}
+            semantic={semantic}
+            previewMode={mode}
+          />
+        )}
+        {activeTab === 'typography' && (
+          <TypographyView config={config} system={system} semantic={semantic} />
+        )}
+        {activeTab === 'tokens' && (
+          <TokenMapView semantic={semantic} system={system} />
+        )}
+      </div>
+    </div>
+  );
+}
 
 export function PreviewCanvas() {
   const { config, previewMode, activeTab } = useTokenStore();
+  const [productTemplate, setProductTemplate] =
+    useState<PreviewTemplateId>('website');
+
   const system = useMemo(() => generateDesignSystem(config), [config]);
-  const semantic = system.semantic[previewMode];
 
   useEffect(() => {
-    for (const f of [config.displayFont, config.bodyFont, config.monoFont]) loadFont(f, ALL_FONTS);
+    for (const f of [config.displayFont, config.bodyFont, config.monoFont]) {
+      loadFont(f, ALL_FONTS);
+    }
   }, [config.displayFont, config.bodyFont, config.monoFont]);
-
-  // Inject CSS custom properties onto the isolated preview surface
-  const cssVars = useMemo(() => {
-    const vars: Record<string, string> = {
-      '--ts-canvas': semantic.surfaceCanvas,
-      '--ts-card': semantic.surfaceCard,
-      '--ts-surface-subtle': semantic.surfaceSubtle,
-      '--ts-text-primary': semantic.textPrimary,
-      '--ts-text-secondary': semantic.textSecondary,
-      '--ts-text-muted': semantic.textMuted,
-      '--ts-border-subtle': semantic.borderSubtle,
-      '--ts-border-strong': semantic.borderStrong,
-      '--ts-primary': semantic.primary,
-      '--ts-primary-hover': semantic.primaryHover,
-      '--ts-primary-fg': semantic.primaryFg,
-      '--ts-primary-subtle': semantic.primarySubtle,
-      '--ts-primary-subtle-fg': semantic.primarySubtleFg,
-      '--ts-accent': semantic.accent,
-      '--ts-accent-fg': semantic.accentFg,
-      '--ts-success': semantic.success,
-      '--ts-success-subtle': semantic.successSubtle,
-      '--ts-success-fg': semantic.successFg,
-      '--ts-warning': semantic.warning,
-      '--ts-warning-subtle': semantic.warningSubtle,
-      '--ts-warning-fg': semantic.warningFg,
-      '--ts-danger': semantic.danger,
-      '--ts-danger-subtle': semantic.dangerSubtle,
-      '--ts-danger-fg': semantic.dangerFg,
-      '--ts-font-display': `"${config.displayFont}", system-ui, sans-serif`,
-      '--ts-font-body': `"${config.bodyFont}", system-ui, sans-serif`,
-      '--ts-font-mono': `"${config.monoFont}", ui-monospace, monospace`,
-      '--ts-radius-sm': `${system.radii.sm}px`,
-      '--ts-radius-md': `${system.radii.md}px`,
-      '--ts-radius-lg': `${system.radii.lg}px`,
-      '--ts-radius-xl': `${system.radii.xl}px`,
-      '--ts-space': String(config.spacingScale),
-    };
-    return vars as CSSProperties;
-  }, [semantic, config, system.radii]);
 
   return (
     <main className="flex-1 overflow-y-auto studio-scroll bg-stone-100/80 dark:bg-zinc-950 p-4 sm:p-6 transition-colors">
-      <div
-        data-mode={previewMode}
-        className="preview-surface min-h-full rounded-2xl border border-stone-200 dark:border-zinc-800/80 shadow-xl dark:shadow-2xl transition-colors duration-200 overflow-hidden"
-        style={{
-          ...cssVars,
-          backgroundColor: semantic.surfaceCanvas,
-          color: semantic.textPrimary,
-          accentColor: semantic.primary,
-          fontFamily: `var(--ts-font-body)`,
-          fontSize: `${config.baseFontSize}px`,
-        }}
-      >
-        <div
-          className="max-w-5xl mx-auto"
-          style={{
-            padding: `${Math.round(32 * config.spacingScale)}px`,
-          }}
-        >
-          {activeTab === 'components' && (
-            <ProductUiShowcase
-              config={config}
-              system={system}
-              semantic={semantic}
-            />
-          )}
-          {activeTab === 'colors' && (
-            <ColorsAndContrastView
-              system={system}
-              semantic={semantic}
-              previewMode={previewMode}
-            />
-          )}
-          {activeTab === 'typography' && (
-            <TypographyView
-              config={config}
-              system={system}
-              semantic={semantic}
-            />
-          )}
-          {activeTab === 'tokens' && (
-            <TokenMapView semantic={semantic} system={system} />
-          )}
+      {previewMode === 'split' ? (
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-h-full items-stretch">
+          <PreviewPane
+            mode="light"
+            config={config}
+            system={system}
+            activeTab={activeTab}
+            productTemplate={productTemplate}
+            onProductTemplateChange={setProductTemplate}
+            showModeHeader
+          />
+          <PreviewPane
+            mode="dark"
+            config={config}
+            system={system}
+            activeTab={activeTab}
+            productTemplate={productTemplate}
+            onProductTemplateChange={setProductTemplate}
+            showModeHeader
+          />
         </div>
-      </div>
+      ) : (
+        <PreviewPane
+          mode={previewMode}
+          config={config}
+          system={system}
+          activeTab={activeTab}
+          productTemplate={productTemplate}
+          onProductTemplateChange={setProductTemplate}
+        />
+      )}
     </main>
   );
 }

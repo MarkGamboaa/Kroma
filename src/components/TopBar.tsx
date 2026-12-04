@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   Code2,
+  Columns2,
   Link2,
   Menu,
   Moon,
@@ -12,6 +14,7 @@ import {
 import {
   encodeConfigToHash,
   useTokenStore,
+  type PreviewMode,
   type PreviewTab,
 } from '../store/useTokenStore';
 
@@ -20,6 +23,16 @@ const TABS: Array<{ id: PreviewTab; label: string }> = [
   { id: 'colors', label: 'Colors & Contrast' },
   { id: 'typography', label: 'Typography & Scale' },
   { id: 'tokens', label: 'Token Map' },
+];
+
+const PREVIEW_MODES: Array<{
+  id: PreviewMode;
+  label: string;
+  Icon: typeof Sun;
+}> = [
+  { id: 'light', label: 'Light', Icon: Sun },
+  { id: 'dark', label: 'Dark', Icon: Moon },
+  { id: 'split', label: 'Split', Icon: Columns2 },
 ];
 
 export function TopBar() {
@@ -54,6 +67,33 @@ export function TopBar() {
   }, [undo]);
 
   const [copiedLink, setCopiedLink] = useState(false);
+  const [previewMenuOpen, setPreviewMenuOpen] = useState(false);
+  const previewMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!previewMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        previewMenuRef.current &&
+        !previewMenuRef.current.contains(e.target as Node)
+      ) {
+        setPreviewMenuOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [previewMenuOpen]);
+
+  const activePreviewMeta =
+    PREVIEW_MODES.find((m) => m.id === previewMode) ?? PREVIEW_MODES[0];
+  const ActivePreviewIcon = activePreviewMeta.Icon;
 
   const handleShare = async () => {
     const encoded = encodeConfigToHash(config);
@@ -134,43 +174,64 @@ export function TopBar() {
 
       {/* Right Actions */}
       <div className="flex items-center gap-2">
-        {/* Preview Mode Switcher */}
-        <div
-          role="group"
-          aria-label="Preview canvas color scheme"
-          className="flex items-center bg-stone-100 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-lg p-0.5"
-        >
-          <span className="hidden xl:inline text-[11px] text-stone-500 dark:text-zinc-500 pl-1.5 pr-1">
-            Preview
-          </span>
+        {/* Preview Mode Dropdown */}
+        <div ref={previewMenuRef} className="relative">
           <button
             type="button"
-            onClick={() => setPreviewMode('light')}
-            title="Light preview canvas"
-            aria-label="Light preview canvas"
-            aria-pressed={previewMode === 'light'}
-            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-              previewMode === 'light'
-                ? 'bg-white dark:bg-zinc-100 text-stone-950 dark:text-zinc-950 shadow-xs'
-                : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-            }`}
+            onClick={() => setPreviewMenuOpen((o) => !o)}
+            aria-haspopup="listbox"
+            aria-expanded={previewMenuOpen}
+            aria-label={`Preview mode: ${activePreviewMeta.label}`}
+            className="h-8 px-2.5 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-200 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Sun className="w-3.5 h-3.5" />
+            <ActivePreviewIcon className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline text-stone-400 dark:text-zinc-500">
+              Preview:
+            </span>
+            <span>{activePreviewMeta.label}</span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 text-stone-400 dark:text-zinc-500 transition-transform duration-150 ${
+                previewMenuOpen ? 'rotate-180' : ''
+              }`}
+            />
           </button>
-          <button
-            type="button"
-            onClick={() => setPreviewMode('dark')}
-            title="Dark preview canvas"
-            aria-label="Dark preview canvas"
-            aria-pressed={previewMode === 'dark'}
-            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
-              previewMode === 'dark'
-                ? 'bg-stone-900 dark:bg-zinc-800 text-white dark:text-zinc-100 shadow-xs'
-                : 'text-stone-500 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-200'
-            }`}
-          >
-            <Moon className="w-3.5 h-3.5" />
-          </button>
+
+          {previewMenuOpen && (
+            <div
+              role="listbox"
+              aria-label="Preview canvas color scheme"
+              className="absolute right-0 mt-1.5 w-44 z-40 rounded-xl border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl p-1 space-y-0.5"
+            >
+              {PREVIEW_MODES.map(({ id, label, Icon }) => {
+                const active = previewMode === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onClick={() => {
+                      setPreviewMode(id);
+                      setPreviewMenuOpen(false);
+                    }}
+                    className={`w-full px-2.5 py-2 rounded-lg text-xs font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-stone-100 dark:bg-zinc-800 text-stone-950 dark:text-zinc-50'
+                        : 'text-stone-700 dark:text-zinc-300 hover:bg-stone-50 dark:hover:bg-zinc-800/60'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                    </span>
+                    {active && (
+                      <Check className="w-3.5 h-3.5 text-stone-700 dark:text-zinc-200" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <button

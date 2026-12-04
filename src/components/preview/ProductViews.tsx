@@ -20,16 +20,19 @@ import type {
   SemanticTokens,
   ThemeConfig,
 } from '../../lib/tokens';
+import { useTokenStore } from '../../store/useTokenStore';
 
-type TemplateId = 'website' | 'dashboard' | 'uikit';
+export type PreviewTemplateId = 'website' | 'dashboard' | 'uikit';
 
 interface ProductUiShowcaseProps {
   config: ThemeConfig;
   system: GeneratedSystem;
   semantic: SemanticTokens;
+  template?: PreviewTemplateId;
+  onTemplateChange?: (template: PreviewTemplateId) => void;
 }
 
-const TEMPLATES: Array<{ id: TemplateId; label: string }> = [
+const TEMPLATES: Array<{ id: PreviewTemplateId; label: string }> = [
   { id: 'website', label: 'Website' },
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'uikit', label: 'UI Kit' },
@@ -39,8 +42,17 @@ export function ProductUiShowcase({
   config,
   system,
   semantic,
+  template: controlledTemplate,
+  onTemplateChange,
 }: ProductUiShowcaseProps) {
-  const [template, setTemplate] = useState<TemplateId>('website');
+  const [localTemplate, setLocalTemplate] =
+    useState<PreviewTemplateId>('website');
+
+  const template = controlledTemplate ?? localTemplate;
+  const setTemplate = (next: PreviewTemplateId) => {
+    setLocalTemplate(next);
+    onTemplateChange?.(next);
+  };
 
   const tXs = system.typography.find((t) => t.name === 'xs')!;
 
@@ -127,6 +139,7 @@ function WebsitePreview({
   system: GeneratedSystem;
   semantic: SemanticTokens;
 }) {
+  const brandLogo = useTokenStore((s) => s.brandLogo);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
@@ -153,18 +166,27 @@ function WebsitePreview({
         }}
       >
         <div className="flex items-center gap-2.5">
-          <span
-            className="w-6 h-6 inline-flex items-center justify-center font-bold"
-            style={{
-              backgroundColor: semantic.primary,
-              color: semantic.primaryFg,
-              borderRadius: 'var(--ts-radius-sm)',
-              fontFamily: 'var(--ts-font-display)',
-              fontSize: `${tSm.rem}rem`,
-            }}
-          >
-            N
-          </span>
+          {brandLogo ? (
+            <img
+              src={brandLogo.url}
+              alt={brandLogo.name}
+              className="w-7 h-7 object-contain shrink-0"
+              style={{ borderRadius: 'var(--ts-radius-sm)' }}
+            />
+          ) : (
+            <span
+              className="w-6 h-6 inline-flex items-center justify-center font-bold"
+              style={{
+                backgroundColor: semantic.primary,
+                color: semantic.primaryFg,
+                borderRadius: 'var(--ts-radius-sm)',
+                fontFamily: 'var(--ts-font-display)',
+                fontSize: `${tSm.rem}rem`,
+              }}
+            >
+              N
+            </span>
+          )}
           <span
             className="font-bold tracking-tight"
             style={{
@@ -172,7 +194,7 @@ function WebsitePreview({
               fontSize: `${tBase.rem}rem`,
             }}
           >
-            Northstar
+            {brandLogo ? brandLogo.name : 'Northstar'}
           </span>
         </div>
 
@@ -766,6 +788,7 @@ function DashboardPreview({
   system: GeneratedSystem;
   semantic: SemanticTokens;
 }) {
+  const brandLogo = useTokenStore((s) => s.brandLogo);
   const [billing, setBilling] = useState<'monthly' | 'annual'>('annual');
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifySlack, setNotifySlack] = useState(true);
@@ -846,18 +869,28 @@ function DashboardPreview({
               {config.name}
             </span>
           </div>
-          <h1
-            style={{
-              fontFamily: 'var(--ts-font-display)',
-              fontSize: `${t3xl.rem}rem`,
-              lineHeight: t3xl.lineHeight,
-              letterSpacing: t3xl.letterSpacing,
-              fontWeight: 700,
-              color: semantic.textPrimary,
-            }}
-          >
-            Overview
-          </h1>
+          <div className="flex items-center gap-3">
+            {brandLogo && (
+              <img
+                src={brandLogo.url}
+                alt={brandLogo.name}
+                className="w-8 h-8 object-contain shrink-0"
+                style={{ borderRadius: 'var(--ts-radius-sm)' }}
+              />
+            )}
+            <h1
+              style={{
+                fontFamily: 'var(--ts-font-display)',
+                fontSize: `${t3xl.rem}rem`,
+                lineHeight: t3xl.lineHeight,
+                letterSpacing: t3xl.letterSpacing,
+                fontWeight: 700,
+                color: semantic.textPrimary,
+              }}
+            >
+              Overview
+            </h1>
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5">
