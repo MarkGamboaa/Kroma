@@ -5,7 +5,6 @@ import {
   Link2,
   Moon,
   Shuffle,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import {
@@ -51,18 +50,32 @@ export function TopBar() {
   return (
     <header className="h-14 shrink-0 border-b border-zinc-800/80 bg-zinc-950/95 px-4 flex items-center justify-between gap-4 backdrop-blur-md">
       {/* Brand mark */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         <div
           className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border border-white/15 shadow-inner"
           style={{
-            background: `linear-gradient(135deg, oklch(68% 0.22 ${config.primaryHue}), oklch(52% 0.22 ${(config.primaryHue + 35) % 360}))`,
+            background: `linear-gradient(135deg, oklch(68% 0.22 ${config.primaryHue}), oklch(50% 0.22 ${(config.primaryHue + 38) % 360}))`,
           }}
         >
-          <Sparkles className="w-3.5 h-3.5 text-white" />
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            className="w-4 h-4 text-white"
+            aria-hidden="true"
+          >
+            <path
+              d="M5 4v12M5 10l6.5-6M8.2 10L15 16"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <circle cx="15" cy="5.5" r="1.5" fill="currentColor" />
+          </svg>
         </div>
         <div className="flex items-baseline gap-2 truncate">
           <span className="font-semibold text-sm tracking-tight text-zinc-100">
-            Token Studio
+            Kroma
           </span>
           <span className="hidden sm:inline text-[11px] font-mono text-zinc-500">
             OKLCH Workbench
