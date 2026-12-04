@@ -152,7 +152,7 @@ function WebsitePreview({
   const brandInitial = activeBrand.charAt(0).toUpperCase();
 
   const commitBrandEdit = () => {
-    setBrandName(brandDraft.trim() || DEFAULT_BRAND_NAME);
+    setBrandName(brandDraft.trim());
     setEditingBrand(false);
   };
 
@@ -216,6 +216,7 @@ function WebsitePreview({
               }}
               maxLength={32}
               autoFocus
+              placeholder={DEFAULT_BRAND_NAME}
               aria-label="Edit brand name"
               className="w-32 sm:w-40 px-1.5 py-0.5 font-bold tracking-tight outline-none"
               style={{
@@ -231,7 +232,7 @@ function WebsitePreview({
             <button
               type="button"
               onClick={() => {
-                setBrandDraft(activeBrand);
+                setBrandDraft(brandName);
                 setEditingBrand(true);
               }}
               title="Click to edit brand name"
@@ -842,7 +843,7 @@ function DashboardPreview({
   const brandLogo = useTokenStore((s) => s.brandLogo);
   const activeBrand = brandName.trim() || DEFAULT_BRAND_NAME;
   const brandSlug =
-    activeBrand.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'northstar';
+    activeBrand.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'brandname';
 
   const [billing, setBilling] = useState<'monthly' | 'annual'>('annual');
   const [notifyEmail, setNotifyEmail] = useState(true);

@@ -28,11 +28,7 @@ import {
   type GeneratedSystem,
   type ThemeConfig,
 } from '../lib/tokens';
-import {
-  ALL_FONTS,
-  DEFAULT_BRAND_NAME,
-  useTokenStore,
-} from '../store/useTokenStore';
+import { ALL_FONTS, useTokenStore } from '../store/useTokenStore';
 
 type ExportFormat = 'css' | 'tailwind' | 'shadcn' | 'scss' | 'json' | 'sheet';
 
@@ -134,12 +130,11 @@ export function ExportModal() {
     if (!exportOpen) return;
     setSheetMode(appTheme);
     const customBrand = brandName.trim();
-    const defaultTitle =
-      customBrand && customBrand !== DEFAULT_BRAND_NAME
-        ? customBrand
-        : brandLogo?.name && brandLogo.name !== 'Your Brand'
-          ? brandLogo.name
-          : config.name;
+    const defaultTitle = customBrand
+      ? customBrand
+      : brandLogo?.name && brandLogo.name !== 'Your Brand'
+        ? brandLogo.name
+        : config.name;
     setSheetTitle(defaultTitle);
     setDownloadMenuOpen(false);
   }, [exportOpen, appTheme, brandName, brandLogo?.name, config.name]);

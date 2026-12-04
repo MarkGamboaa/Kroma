@@ -17,7 +17,7 @@ import {
   type ExtractedSwatch,
   type ImageExtractionResult,
 } from '../lib/imageExtract';
-import { DEFAULT_BRAND_NAME, useTokenStore } from '../store/useTokenStore';
+import { useTokenStore } from '../store/useTokenStore';
 
 type AssignRole = 'primary' | 'accent';
 
@@ -117,10 +117,7 @@ export function ImagePaletteExtractor() {
         name: result.brandLabel,
       });
 
-      if (
-        result.brandLabel !== 'Your Brand' &&
-        (!brandName.trim() || brandName === DEFAULT_BRAND_NAME)
-      ) {
+      if (result.brandLabel !== 'Your Brand' && !brandName.trim()) {
         setBrandName(result.brandLabel);
       }
     } catch (err) {

@@ -170,17 +170,19 @@ export interface SavedTheme {
 const APP_THEME_STORAGE_KEY = 'kroma-app-theme';
 const SAVED_THEMES_STORAGE_KEY = 'kroma-saved-themes';
 const BRAND_NAME_STORAGE_KEY = 'kroma-brand-name';
-export const DEFAULT_BRAND_NAME = 'Northstar';
+export const DEFAULT_BRAND_NAME = 'Brand Name';
 
 function loadInitialBrandName(): string {
-  if (typeof window === 'undefined') return DEFAULT_BRAND_NAME;
+  if (typeof window === 'undefined') return '';
   try {
     const saved = window.localStorage.getItem(BRAND_NAME_STORAGE_KEY);
-    if (saved && saved.trim()) return saved;
+    if (saved && saved.trim() && saved.trim() !== 'Northstar') {
+      return saved;
+    }
   } catch {
     // ignore storage errors
   }
-  return DEFAULT_BRAND_NAME;
+  return '';
 }
 
 function loadSavedThemes(): SavedTheme[] {
@@ -363,7 +365,11 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   setBrandName: (brandName) => {
     try {
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem(BRAND_NAME_STORAGE_KEY, brandName);
+        if (brandName.trim()) {
+          window.localStorage.setItem(BRAND_NAME_STORAGE_KEY, brandName);
+        } else {
+          window.localStorage.removeItem(BRAND_NAME_STORAGE_KEY);
+        }
       }
     } catch {
       // ignore storage errors

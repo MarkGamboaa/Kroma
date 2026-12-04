@@ -18,7 +18,6 @@ import {
   type HarmonyMode,
 } from '../lib/tokens';
 import {
-  DEFAULT_BRAND_NAME,
   FONT_OPTIONS,
   THEME_PRESETS,
   TYPE_RATIOS,
@@ -155,13 +154,13 @@ export function ControlSidebar() {
               <Pencil className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
               Brand Name
             </h2>
-            {brandName !== DEFAULT_BRAND_NAME && (
+            {brandName.trim().length > 0 && (
               <button
                 type="button"
-                onClick={() => setBrandName(DEFAULT_BRAND_NAME)}
+                onClick={() => setBrandName('')}
                 className="text-[11px] font-medium text-stone-400 hover:text-stone-700 dark:text-zinc-500 dark:hover:text-zinc-200 transition-colors cursor-pointer"
               >
-                Reset
+                Clear
               </button>
             )}
           </div>
@@ -169,7 +168,7 @@ export function ControlSidebar() {
             type="text"
             value={brandName}
             onChange={(e) => setBrandName(e.target.value)}
-            placeholder={DEFAULT_BRAND_NAME}
+            placeholder="e.g. Acme Studio"
             maxLength={32}
             aria-label="Brand name"
             className="w-full px-3 py-1.5 rounded-lg border border-stone-200 dark:border-zinc-800 bg-stone-50/80 dark:bg-zinc-900/70 text-xs text-stone-900 dark:text-zinc-100 placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-stone-300 dark:focus:ring-zinc-700"
