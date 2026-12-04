@@ -621,7 +621,7 @@ export async function renderBrandSheet(
 
   ctx.font = `600 11px ${monoFont}`;
   ctx.fillStyle = sheet.textMuted;
-  ctx.fillText('WCAG 2.1 CONTRAST AUDIT', rightColX + 24, auditY + 20);
+  ctx.fillText('CONTRAST & READABILITY', rightColX + 24, auditY + 20);
 
   const auditItems = [
     {
@@ -677,18 +677,20 @@ export async function renderBrandSheet(
     ctx.fillStyle = item.check.fg;
     ctx.fillText('Aa', ax + 17, ay + 19);
 
-    ctx.font = `500 12px ${bodyFont}`;
-    ctx.fillStyle = sheet.textPrimary;
-    ctx.fillText(fitText(ctx, item.label, auditGridW - 140), ax + 50, ay + 18);
-
-    // Ratio + grade badge
+    // Measure badge first so long labels fit cleanly beside plain-English grades
     const pillBg = item.check.passesNormal
       ? sheet.successSubtle
       : sheet.warningSubtle;
     const pillFg = item.check.passesNormal ? sheet.successFg : sheet.warningFg;
-    const badge = `${item.check.ratio}:1 ${item.check.grade}`;
+    const badge = `${item.check.ratio}:1 · ${item.check.gradeLabel}`;
     ctx.font = `600 10.5px ${monoFont}`;
     const bw = ctx.measureText(badge).width + 16;
+
+    ctx.font = `500 12px ${bodyFont}`;
+    ctx.fillStyle = sheet.textPrimary;
+    ctx.fillText(fitText(ctx, item.label, auditGridW - bw - 68), ax + 50, ay + 18);
+
+    ctx.font = `600 10.5px ${monoFont}`;
     fillRoundedRect(ctx, ax + auditGridW - bw - 10, ay + 13, bw, 24, 6, pillBg);
     ctx.fillStyle = pillFg;
     ctx.fillText(badge, ax + auditGridW - bw - 2, ay + 20);

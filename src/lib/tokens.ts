@@ -94,6 +94,7 @@ export interface ContrastCheck {
   bg: string;
   ratio: number;
   grade: 'AAA' | 'AA' | 'AA Large' | 'Fail';
+  gradeLabel: 'Very clear' | 'Clear' | 'Large text only' | 'Low contrast';
   passesNormal: boolean;
   passesLarge: boolean;
 }
@@ -275,9 +276,17 @@ function evaluateContrast(
 ): ContrastCheck {
   const ratio = Number(wcagContrast(fg, bg).toFixed(2));
   let grade: ContrastCheck['grade'] = 'Fail';
-  if (ratio >= 7) grade = 'AAA';
-  else if (ratio >= 4.5) grade = 'AA';
-  else if (ratio >= 3) grade = 'AA Large';
+  let gradeLabel: ContrastCheck['gradeLabel'] = 'Low contrast';
+  if (ratio >= 7) {
+    grade = 'AAA';
+    gradeLabel = 'Very clear';
+  } else if (ratio >= 4.5) {
+    grade = 'AA';
+    gradeLabel = 'Clear';
+  } else if (ratio >= 3) {
+    grade = 'AA Large';
+    gradeLabel = 'Large text only';
+  }
 
   return {
     id,
@@ -286,6 +295,7 @@ function evaluateContrast(
     bg,
     ratio,
     grade,
+    gradeLabel,
     passesNormal: ratio >= 4.5,
     passesLarge: ratio >= 3,
   };

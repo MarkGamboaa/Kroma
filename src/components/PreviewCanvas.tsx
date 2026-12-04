@@ -347,7 +347,7 @@ function ColorsAndContrastView({
             Contrast ({previewMode} mode)
           </h3>
           <p className="text-xs" style={{ color: semantic.textSecondary }}>
-            WCAG 2.1 ratios. Body text needs 4.5:1 to pass AA.
+            Readability scores. Normal text needs at least 4.5:1 to stay clear.
           </p>
         </div>
 
@@ -367,6 +367,7 @@ function ColorsAndContrastView({
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium">{c.label}</span>
                   <span
+                    title={`WCAG ${c.grade} (${c.ratio}:1)`}
                     className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold"
                     style={{
                       backgroundColor: passed
@@ -389,7 +390,7 @@ function ColorsAndContrastView({
                     ) : (
                       <XCircle className="w-3 h-3" />
                     )}
-                    {c.grade}
+                    {c.gradeLabel}
                   </span>
                 </div>
 
