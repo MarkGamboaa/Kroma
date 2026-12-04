@@ -47,8 +47,8 @@ export function HowItWorksSection({ demoConfig }: HowItWorksSectionProps) {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Card 1: One color makes a full palette */}
-          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF9F6] dark:bg-zinc-900 p-6 flex flex-col justify-between gap-6">
-            <div className="space-y-2">
+          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF9F6] dark:bg-zinc-900 p-6 flex flex-col gap-6">
+            <div className="min-h-[188px] flex flex-col justify-center space-y-2">
               {[
                 { label: 'Soft background', swatch: ramp[100] },
                 { label: 'Main brand', swatch: ramp[500] },
@@ -81,63 +81,65 @@ export function HowItWorksSection({ demoConfig }: HowItWorksSectionProps) {
           </div>
 
           {/* Card 2: Preview on real UI, not boxes */}
-          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF9F6] dark:bg-zinc-900 p-6 flex flex-col justify-between gap-6">
-            <div
-              className="rounded-xl p-4 space-y-3"
-              style={{
-                backgroundColor: activeTokens.surfaceCard,
-                border: `1px solid ${activeTokens.borderSubtle}`,
-                accentColor: activeTokens.primary,
-              }}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span
-                  className="px-2 py-0.5 text-xs font-medium"
+          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF9F6] dark:bg-zinc-900 p-6 flex flex-col gap-6">
+            <div className="min-h-[188px] flex flex-col justify-center">
+              <div
+                className="rounded-xl p-4 space-y-3"
+                style={{
+                  backgroundColor: activeTokens.surfaceCard,
+                  border: `1px solid ${activeTokens.borderSubtle}`,
+                  accentColor: activeTokens.primary,
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="px-2 py-0.5 text-xs font-medium"
+                    style={{
+                      backgroundColor: activeTokens.primarySubtle,
+                      color: activeTokens.primarySubtleFg,
+                      borderRadius: `${system.radii.sm}px`,
+                    }}
+                  >
+                    New feature
+                  </span>
+                  <label
+                    className="inline-flex items-center gap-1.5 text-xs cursor-pointer"
+                    style={{ color: activeTokens.textSecondary }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checkedOption}
+                      onChange={(e) => setCheckedOption(e.target.checked)}
+                      className="w-3.5 h-3.5 cursor-pointer"
+                    />
+                    <span>Active</span>
+                  </label>
+                </div>
+
+                <div
+                  className="px-3 py-2 text-xs"
                   style={{
-                    backgroundColor: activeTokens.primarySubtle,
-                    color: activeTokens.primarySubtleFg,
-                    borderRadius: `${system.radii.sm}px`,
+                    backgroundColor: activeTokens.surfaceSubtle,
+                    border: `1px solid ${activeTokens.borderStrong}`,
+                    borderRadius: `${system.radii.md}px`,
+                    color: activeTokens.textSecondary,
                   }}
                 >
-                  New feature
-                </span>
-                <label
-                  className="inline-flex items-center gap-1.5 text-xs cursor-pointer"
-                  style={{ color: activeTokens.textSecondary }}
+                  name@company.com
+                </div>
+
+                <button
+                  type="button"
+                  className="w-full py-2 text-xs font-semibold cursor-pointer"
+                  style={{
+                    backgroundColor: activeTokens.primary,
+                    color: activeTokens.primaryFg,
+                    borderRadius: `${system.radii.md}px`,
+                  }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={checkedOption}
-                    onChange={(e) => setCheckedOption(e.target.checked)}
-                    className="w-3.5 h-3.5 cursor-pointer"
-                  />
-                  <span>Active</span>
-                </label>
+                  Send invite
+                </button>
               </div>
-
-              <div
-                className="px-3 py-2 text-xs"
-                style={{
-                  backgroundColor: activeTokens.surfaceSubtle,
-                  border: `1px solid ${activeTokens.borderStrong}`,
-                  borderRadius: `${system.radii.md}px`,
-                  color: activeTokens.textSecondary,
-                }}
-              >
-                name@company.com
-              </div>
-
-              <button
-                type="button"
-                className="w-full py-2 text-xs font-semibold cursor-pointer"
-                style={{
-                  backgroundColor: activeTokens.primary,
-                  color: activeTokens.primaryFg,
-                  borderRadius: `${system.radii.md}px`,
-                }}
-              >
-                Send invite
-              </button>
             </div>
 
             <div className="space-y-1.5">
@@ -152,8 +154,8 @@ export function HowItWorksSection({ demoConfig }: HowItWorksSectionProps) {
           </div>
 
           {/* Card 3: Text stays clear and legible */}
-          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF9F6] dark:bg-zinc-900 p-6 flex flex-col justify-between gap-6">
-            <div className="space-y-2.5">
+          <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-[#FAF9F6] dark:bg-zinc-900 p-6 flex flex-col gap-6">
+            <div className="min-h-[188px] flex flex-col justify-center space-y-2.5">
               {readabilityRows.map(({ label, check }) => {
                 const statusLabel =
                   check.ratio >= 7
