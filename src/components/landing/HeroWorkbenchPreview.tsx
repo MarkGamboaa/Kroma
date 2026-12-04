@@ -134,37 +134,42 @@ export function HeroWorkbenchPreview({
         </div>
 
         {/* Light / Dark Toggle */}
-        <div
-          role="group"
-          aria-label="Preview mode"
-          className="flex items-center bg-stone-200/70 dark:bg-zinc-800 rounded-lg p-0.5"
-        >
-          <button
-            type="button"
-            onClick={() => onChangeMode('light')}
-            aria-pressed={demoMode === 'light'}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              demoMode === 'light'
-                ? 'bg-white text-stone-900 shadow-xs'
-                : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
-            }`}
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-medium text-stone-500 dark:text-zinc-400">
+            Preview
+          </span>
+          <div
+            role="group"
+            aria-label="Preview mode"
+            className="flex items-center bg-stone-200/70 dark:bg-zinc-800 rounded-lg p-0.5"
           >
-            <Sun className="w-3.5 h-3.5" />
-            <span>Light</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeMode('dark')}
-            aria-pressed={demoMode === 'dark'}
-            className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-              demoMode === 'dark'
-                ? 'bg-stone-900 dark:bg-zinc-950 text-white shadow-xs'
-                : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
-            }`}
-          >
-            <Moon className="w-3.5 h-3.5" />
-            <span>Dark</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onChangeMode('light')}
+              aria-pressed={demoMode === 'light'}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                demoMode === 'light'
+                  ? 'bg-white text-stone-900 shadow-xs'
+                  : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5" />
+              <span>Light</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeMode('dark')}
+              aria-pressed={demoMode === 'dark'}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                demoMode === 'dark'
+                  ? 'bg-stone-900 dark:bg-zinc-950 text-white shadow-xs'
+                  : 'text-stone-600 dark:text-zinc-300 hover:text-stone-900 dark:hover:text-white'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5" />
+              <span>Dark</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -215,6 +220,20 @@ export function HeroWorkbenchPreview({
         className="preview-surface p-4 sm:p-6 transition-colors duration-200"
         style={previewStyle}
       >
+        <div
+          className="flex items-center justify-between mb-3 text-xs font-medium"
+          style={{ color: semantic.textMuted }}
+        >
+          <span className="inline-flex items-center gap-2">
+            <span
+              className="w-2 h-2 rounded-full"
+              style={{ backgroundColor: semantic.primary }}
+            />
+            <span>Live preview</span>
+          </span>
+          <span>{demoMode === 'light' ? 'Light theme' : 'Dark theme'}</span>
+        </div>
+
         <div
           className="p-5 sm:p-6 flex flex-col gap-5"
           style={{
