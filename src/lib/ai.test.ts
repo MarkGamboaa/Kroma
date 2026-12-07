@@ -7,18 +7,20 @@ vi.mock('@google/genai', () => ({
   },
 }));
 
-const { POST } = await import('../../api/vibe');
+const { handleVibe } = await import('../../functions/api/vibe');
+let env: { GEMINI_API_KEY?: string } = {};
 const { fetchAiTheme } = await import('./aiVibe');
 const { findNamedColor } = await import('./colorNames');
 const { generateThemeFromPrompt } = await import('./vibeEngine');
 
 const post = (body: unknown, ip = '1.1.1.1') =>
-  POST(
+  handleVibe(
     new Request('http://x/api/vibe', {
       method: 'POST',
-      headers: { 'x-forwarded-for': ip },
+      headers: { 'cf-connecting-ip': ip },
       body: typeof body === 'string' ? body : JSON.stringify(body),
-    })
+    }),
+    env
   );
 
 const aiTheme = {
@@ -40,7 +42,7 @@ const aiTheme = {
 
 describe('/api/vibe', () => {
   beforeEach(() => {
-    process.env.GEMINI_API_KEY = 'test-key';
+    env = { GEMINI_API_KEY: 'test-key' };
     generateContent.mockReset();
   });
 
@@ -53,7 +55,7 @@ describe('/api/vibe', () => {
   });
 
   it('returns 503 when no API key is set, so the app falls back', async () => {
-    delete process.env.GEMINI_API_KEY;
+    env = {};
     expect((await post({ prompt: 'cozy bakery' })).status).toBe(503);
   });
 

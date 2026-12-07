@@ -5,11 +5,10 @@
     "lib": ["ES2023", "DOM"],
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "types": ["node"],
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
     "strict": true
   },
-  "include": ["api", "src/types"]
+  "include": ["functions", "src/types"]
 }
