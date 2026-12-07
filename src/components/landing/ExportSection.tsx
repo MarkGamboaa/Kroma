@@ -129,10 +129,6 @@ export function ExportSection({ demoConfig }: ExportSectionProps) {
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-zinc-50 font-['Plus_Jakarta_Sans',sans-serif]">
             Export clean code or a Brand Sheet PNG
           </h2>
-          <p className="text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-            Copy ready-to-use tokens for CSS, Tailwind v4, shadcn/ui, SCSS, and
-            Figma, or download a high-res Brand Sheet PNG in light or dark mode.
-          </p>
         </div>
 
         <div className="rounded-2xl border border-stone-200 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900 overflow-hidden shadow-xs">

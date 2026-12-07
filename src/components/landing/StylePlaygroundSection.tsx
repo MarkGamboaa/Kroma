@@ -138,10 +138,6 @@ export function StylePlaygroundSection({
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-zinc-50 font-['Plus_Jakarta_Sans',sans-serif]">
             See light mode, dark mode, and fonts side by side
           </h2>
-          <p className="text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-            Switch font personalities and corner styles below to feel how the
-            same brand color transforms.
-          </p>
         </div>
 
         {/* 3 Friendly Controls */}

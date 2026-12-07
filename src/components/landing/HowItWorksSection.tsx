@@ -68,11 +68,6 @@ export function HowItWorksSection({
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-zinc-50 font-['Plus_Jakarta_Sans',sans-serif]">
             Everything you need for a consistent look
           </h2>
-          <p className="text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-            No color theory or API keys required. Start from a color, a logo,
-            or a mood, and Kroma keeps surfaces, contrast, and dark mode in
-            sync.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

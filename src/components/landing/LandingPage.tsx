@@ -265,11 +265,6 @@ export function LandingPage() {
               <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-zinc-50 font-['Plus_Jakarta_Sans',sans-serif]">
                 Start from a ready-made theme
               </h2>
-              <p className="text-base text-stone-600 dark:text-zinc-400 leading-relaxed">
-                Not sure where to begin? Open any starter theme in the editor,
-                mix moods with Kroma Blend, or save custom themes locally right
-                alongside them.
-              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -348,10 +343,6 @@ export function LandingPage() {
               <h2 className="text-3xl font-bold tracking-tight text-stone-900 dark:text-zinc-50 font-['Plus_Jakarta_Sans',sans-serif]">
                 Common questions
               </h2>
-              <p className="text-sm text-stone-600 dark:text-zinc-400 leading-relaxed">
-                Simple answers on palettes, logo extraction, Kroma Blend,
-                contrast checks, and exports.
-              </p>
             </div>
 
             <div className="lg:col-span-8 divide-y divide-stone-200 dark:divide-zinc-800 border-y border-stone-200 dark:border-zinc-800">
@@ -388,12 +379,6 @@ export function LandingPage() {
                 >
                   Ready to style your next project?
                 </h2>
-                <p
-                  className="text-sm sm:text-base opacity-90"
-                  style={{ color: demoSystem.semantic[appTheme].primarySubtleFg }}
-                >
-                  Free to use in your browser. No sign-up needed.
-                </p>
               </div>
               <button
                 type="button"

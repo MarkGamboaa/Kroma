@@ -304,14 +304,51 @@ export function decodeConfigFromHash(hash: string): Partial<ThemeConfig> | null 
     const binary = atob(b64);
     const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
     const json = new TextDecoder().decode(bytes);
-    const parsed = JSON.parse(json) as Partial<ThemeConfig>;
-    if (typeof parsed.primaryHue === 'number' && typeof parsed.primaryChroma === 'number') {
-      return parsed;
-    }
-    return null;
+    return sanitizeConfig(JSON.parse(json));
   } catch {
     return null;
   }
+}
+
+const HARMONY_MODES: HarmonyMode[] = ['analogous', 'complementary', 'triadic', 'split', 'custom'];
+// Numeric fields and their slider ranges; out-of-range values are clamped.
+const NUMBER_RANGES = {
+  primaryHue: [0, 360],
+  primaryChroma: [0, 0.32],
+  neutralTint: [0, 0.04],
+  customAccentHue: [0, 360],
+  baseFontSize: [12, 20],
+  typeRatio: [1.05, 1.5],
+  radiusBase: [0, 24],
+  spacingScale: [0.75, 1.5],
+} as const satisfies Partial<Record<keyof ThemeConfig, readonly [number, number]>>;
+
+// Share links are untrusted input: keep only known keys with valid types, since they flow into exported code.
+export function sanitizeConfig(raw: unknown): Partial<ThemeConfig> | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const src = raw as Record<string, unknown>;
+  const out: Partial<ThemeConfig> = {};
+
+  for (const [key, [min, max]] of Object.entries(NUMBER_RANGES)) {
+    const v = src[key];
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      (out as Record<string, number>)[key] = Math.min(max, Math.max(min, v));
+    }
+  }
+  if (out.primaryHue === undefined || out.primaryChroma === undefined) return null;
+
+  if (HARMONY_MODES.includes(src.harmony as HarmonyMode)) out.harmony = src.harmony as HarmonyMode;
+  if (typeof src.name === 'string') {
+    // Strip newlines and comment terminators so the name can't break out of export comments.
+    const name = src.name.replace(/[\u0000-\u001f]|\*\//g, '').trim().slice(0, 80);
+    if (name) out.name = name;
+  }
+  // Unlisted fonts are allowed (older links), but only plain family-name characters since they're quoted into CSS.
+  for (const key of ['displayFont', 'bodyFont', 'monoFont'] as const) {
+    const v = src[key];
+    if (typeof v === 'string' && /^[A-Za-z0-9 \-]{1,64}$/.test(v)) out[key] = v;
+  }
+  return out;
 }
 
 function getInitialView(): AppView {
