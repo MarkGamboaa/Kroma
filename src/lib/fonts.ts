@@ -1,5 +1,5 @@
-// Google Fonts axis specs for families that need more than the default 400–700 weights,
-// or that only ship one weight (requesting missing weights makes Google return an error).
+// Google Fonts axis specs for families that need more than the default 400–700 weights.
+// Google returns only the weights a family has, so single-weight fonts need no entry.
 const AXIS_SPECS: Record<string, string> = {
   'Bricolage Grotesque': 'opsz,wght@12..96,400..800',
   Fraunces: 'opsz,wght@9..144,400..700',

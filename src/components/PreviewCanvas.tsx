@@ -63,6 +63,8 @@ function buildPreviewVars(
     '--ts-radius-lg': `${radii.lg}px`,
     '--ts-radius-xl': `${radii.xl}px`,
     '--ts-space': String(config.spacingScale),
+    // Show single-weight fonts (Anton, Pacifico…) as designed instead of a smeared fake bold.
+    fontSynthesisWeight: 'none',
   };
   return vars as CSSProperties;
 }
