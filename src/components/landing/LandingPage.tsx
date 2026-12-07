@@ -209,9 +209,9 @@ export function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-lg text-stone-600 dark:text-zinc-400 leading-relaxed max-w-2xl">
-                Pick a brand color, drop a logo, or try Kroma Blend. Kroma creates
-                matching light and dark palettes, verifies readability, and
-                exports clean code or a shareable Brand Sheet PNG.
+                Start from a brand color, your logo, or a mood. Kroma builds
+                matching light and dark palettes that pass contrast checks, then
+                exports ready-to-use code.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
