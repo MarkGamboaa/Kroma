@@ -12,7 +12,7 @@ import {
   exportTailwindV4,
   exportW3cJson,
 } from './exporters';
-import { RAMP_STEPS, generateDesignSystem } from './tokens';
+import { RAMP_STEPS, generateDesignSystem, hexToOklchControls } from './tokens';
 import { MOOD_CHIPS, blendMoods, generateThemeFromPrompt } from './vibeEngine';
 
 const hashOf = (obj: unknown) =>
@@ -99,6 +99,45 @@ describe('exporters', () => {
 });
 
 describe('vibe engine', () => {
+  const matched = (p: string) => generateThemeFromPrompt(p).matchedKeywords;
+  const cfg = (p: string) => generateThemeFromPrompt(p).config;
+
+  it('matches whole words only, allowing simple plurals', () => {
+    expect(matched('nice bakery')).toEqual(['bakery']);
+    expect(matched('price tracker')).not.toContain('ice');
+    expect(matched('team dashboard')).toEqual(['dashboard']);
+    expect(matched('funeral home')).not.toContain('fun');
+    expect(matched('indoor plants')).toContain('plant');
+  });
+
+  it('lets color words and hex codes set the main color', () => {
+    expect(cfg('purple').primaryHue).toBe(305);
+    expect(cfg('cozy blue cafe').primaryHue).toBe(255);
+    expect(cfg('#ff6600 studio').primaryHue).toBe(hexToOklchControls('#ff6600')!.h);
+    expect(cfg('brand #f60').primaryHue).toBe(hexToOklchControls('#f60')!.h);
+    expect(matched('bad decade')).toEqual([]); // hex-looking words without # are not colors
+  });
+
+  it('turns a second, different color into the accent instead of averaging', () => {
+    const red = cfg('red bank');
+    expect(red.primaryHue).toBe(27);
+    expect(red.harmony).toBe('custom');
+    expect(red.customAccentHue).toBe(245); // the bank keyword's blue
+    expect(cfg('matcha cafe')).toMatchObject({ primaryHue: 144, customAccentHue: 48 });
+  });
+
+  it('blends moods with the lead mood color and the next different mood as accent', () => {
+    const [a, b] = ['editorial', 'fintech'].map((id) => MOOD_CHIPS.find((m) => m.id === id)!);
+    const result = blendMoods([a.id, b.id]);
+    expect(result.config).toMatchObject({ primaryHue: a.hue, harmony: 'custom', customAccentHue: b.hue });
+    expect(blendMoods([a.id]).config.primaryHue).toBe(a.hue);
+  });
+
+  it('says what it understood, and says so when it understood nothing', () => {
+    expect(generateThemeFromPrompt('matcha cafe').summary).toBe('Matched: matcha, cafe');
+    expect(generateThemeFromPrompt('zzqx').summary).toMatch(/Didn't recognize/);
+  });
+
   it('is deterministic and produces valid configs', () => {
     for (const prompt of ['calm fintech', 'loud gaming brand', 'zzqx', '日本のカフェ']) {
       const a = generateThemeFromPrompt(prompt);

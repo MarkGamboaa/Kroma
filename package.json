@@ -11,6 +11,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
+    "color-name-list": "^14.86.0",
     "culori": "^4.0.2",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",

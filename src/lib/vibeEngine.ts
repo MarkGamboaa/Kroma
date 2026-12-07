@@ -1,4 +1,4 @@
-import type { HarmonyMode, ThemeConfig } from './tokens';
+import { hexToOklchControls, type HarmonyMode, type ThemeConfig } from './tokens';
 
 export type MoodId =
   | 'editorial'
@@ -378,21 +378,19 @@ function clampNeutralTint(value: number): number {
   return Number(Math.max(0, Math.min(0.035, value)).toFixed(3));
 }
 
-function averageCircularHues(hues: number[], weights?: number[]): number {
-  if (hues.length === 0) return 220;
-  let sinSum = 0;
-  let cosSum = 0;
-  hues.forEach((h, idx) => {
-    const w = weights ? weights[idx] : 1;
-    const rad = (h * Math.PI) / 180;
-    sinSum += Math.sin(rad) * w;
-    cosSum += Math.cos(rad) * w;
-  });
-  if (Math.hypot(sinSum, cosSum) < 1e-4) {
-    return ((Math.round(hues[0]) % 360) + 360) % 360;
-  }
-  const deg = (Math.atan2(sinSum, cosSum) * 180) / Math.PI;
-  return ((Math.round(deg) % 360) + 360) % 360;
+// Snap theme settings from outside (e.g. the AI) onto values the sidebar controls can show.
+export function fitToControls(config: Partial<ThemeConfig>): Partial<ThemeConfig> {
+  const out = { ...config };
+  const hue = (h: number) => ((Math.round(h) % 360) + 360) % 360;
+  if (out.primaryHue !== undefined) out.primaryHue = hue(out.primaryHue);
+  if (out.customAccentHue !== undefined) out.customAccentHue = hue(out.customAccentHue);
+  if (out.primaryChroma !== undefined) out.primaryChroma = clampChroma(out.primaryChroma);
+  if (out.neutralTint !== undefined) out.neutralTint = clampNeutralTint(out.neutralTint);
+  if (out.baseFontSize !== undefined) out.baseFontSize = snapBaseFontSize(out.baseFontSize);
+  if (out.typeRatio !== undefined) out.typeRatio = snapTypeRatio(out.typeRatio);
+  if (out.radiusBase !== undefined) out.radiusBase = snapRadiusBase(out.radiusBase);
+  if (out.spacingScale !== undefined) out.spacingScale = snapSpacingScale(out.spacingScale);
+  return out;
 }
 
 function fnv1aHash(input: string): number {
@@ -402,6 +400,41 @@ function fnv1aHash(input: string): number {
     hash = Math.imul(hash, 0x01000193);
   }
   return hash >>> 0;
+}
+
+// Plain color words set the main color directly, ahead of mood and keyword colors.
+const COLOR_WORDS: Record<string, { hue: number; chroma?: number }> = {
+  red: { hue: 27 },
+  orange: { hue: 55 },
+  yellow: { hue: 95 },
+  green: { hue: 145 },
+  teal: { hue: 190 },
+  cyan: { hue: 210 },
+  blue: { hue: 255 },
+  navy: { hue: 262, chroma: 0.13 },
+  indigo: { hue: 275 },
+  violet: { hue: 295 },
+  purple: { hue: 305 },
+  lavender: { hue: 300, chroma: 0.1 },
+  magenta: { hue: 330 },
+  pink: { hue: 355 },
+  brown: { hue: 50, chroma: 0.08 },
+  beige: { hue: 75, chroma: 0.05 },
+  gray: { hue: 250, chroma: 0.04 },
+  grey: { hue: 250, chroma: 0.04 },
+};
+
+// Hues closer than this read as the same color, so they don't make a useful accent.
+const MIN_ACCENT_DISTANCE = 40;
+
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+
+// Position of the first whole-word match ("ice" must not match "nice"); simple plurals count.
+function wordPosition(tokens: string[], word: string): number {
+  return tokens.findIndex((t) => t === word || t === `${word}s` || t === `${word}es`);
 }
 
 function toTitleCase(text: string): string {
@@ -433,10 +466,9 @@ export function blendMoods(moodIds: MoodId[]): VibeResult {
   const weightedAvg = (getter: (m: MoodDefinition) => number) =>
     moods.reduce((sum, m, idx) => sum + getter(m) * weights[idx], 0) / totalWeight;
 
-  const primaryHue = averageCircularHues(
-    moods.map((m) => m.hue),
-    weights
-  );
+  // The lead mood sets the main color; averaging hues would invent a color no mood has.
+  const primaryHue = lead.hue;
+  const accentMood = moods.slice(1).find((m) => hueDistance(m.hue, lead.hue) >= MIN_ACCENT_DISTANCE);
   const primaryChroma = clampChroma(weightedAvg((m) => m.chroma));
   const neutralTint = clampNeutralTint(weightedAvg((m) => m.neutralTint));
   const baseFontSize = snapBaseFontSize(weightedAvg((m) => m.baseFontSize));
@@ -449,7 +481,17 @@ export function blendMoods(moodIds: MoodId[]): VibeResult {
       ? `${lead.label} System`
       : moods.map((m) => m.label).join(' + ');
 
-  const summary = `${lead.displayFont} + ${lead.bodyFont} | Hue ${primaryHue}deg | Radius ${radiusBase}px`;
+  const others = moods.slice(1).filter((m) => m !== accentMood).map((m) => m.label);
+  const summary =
+    moods.length === 1
+      ? `${lead.label}: ${lead.tagline}`
+      : [
+          `${lead.label} colors`,
+          accentMood && `${accentMood.label} accent`,
+          others.length > 0 && `mixed with ${others.join(' + ')}`,
+        ]
+          .filter(Boolean)
+          .join(', ');
 
   return {
     config: {
@@ -457,7 +499,8 @@ export function blendMoods(moodIds: MoodId[]): VibeResult {
       primaryHue,
       primaryChroma,
       neutralTint,
-      harmony: lead.harmony,
+      harmony: accentMood ? 'custom' : lead.harmony,
+      ...(accentMood ? { customAccentHue: accentMood.hue } : {}),
       displayFont: lead.displayFont,
       bodyFont: lead.bodyFont,
       monoFont: lead.monoFont,
@@ -471,7 +514,11 @@ export function blendMoods(moodIds: MoodId[]): VibeResult {
   };
 }
 
-export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
+export function generateThemeFromPrompt(
+  rawPrompt: string,
+  // Optional big color-name lookup (lib/colorNames), passed in so it can load on demand.
+  findNamedColor?: (words: string[]) => { name: string; hex: string } | null
+): VibeResult {
   const normalized = rawPrompt.trim().toLowerCase();
   if (!normalized) {
     return {
@@ -484,7 +531,7 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
   const tokens = normalized.split(/[^a-z0-9]+/).filter(Boolean);
   const matchedKeywords: string[] = [];
   const collectedMoods: MoodId[] = [];
-  const explicitHues: number[] = [];
+  const keywordHues: Array<{ pos: number; hue: number }> = [];
   const chromas: number[] = [];
   const tints: number[] = [];
   const radii: number[] = [];
@@ -498,18 +545,19 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
   let harmony: HarmonyMode | undefined;
 
   for (const rule of KEYWORD_RULES) {
-    const hits = rule.keywords.filter(
-      (kw) => tokens.includes(kw) || normalized.includes(kw)
-    );
+    const hits = rule.keywords
+      .map((kw) => ({ kw, pos: wordPosition(tokens, kw) }))
+      .filter((h) => h.pos >= 0)
+      .sort((a, b) => a.pos - b.pos);
     if (hits.length === 0) continue;
 
-    matchedKeywords.push(hits[0]);
+    matchedKeywords.push(hits[0].kw);
     if (rule.moods) {
       for (const m of rule.moods) {
         if (!collectedMoods.includes(m)) collectedMoods.push(m);
       }
     }
-    if (rule.hue !== undefined) explicitHues.push(rule.hue);
+    if (rule.hue !== undefined) keywordHues.push({ pos: hits[0].pos, hue: rule.hue });
     if (rule.chroma !== undefined) chromas.push(rule.chroma);
     if (rule.neutralTint !== undefined) tints.push(rule.neutralTint);
     if (rule.radiusBase !== undefined) radii.push(rule.radiusBase);
@@ -521,6 +569,20 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
     if (rule.monoFont && !monoFont) monoFont = rule.monoFont;
     if (rule.harmony && !harmony) harmony = rule.harmony;
   }
+
+  const hexMatch = normalized.match(/#([0-9a-f]{6}|[0-9a-f]{3})\b/);
+  const hexColor = hexMatch ? hexToOklchControls(hexMatch[0]) : null;
+  if (hexColor && hexMatch) matchedKeywords.unshift(hexMatch[0]);
+  // Basic color words keep Kroma's own hues; the name list adds "sage", "midnight blue" and so on.
+  const named = findNamedColor?.(tokens);
+  const namedColor = named && !COLOR_WORDS[named.name] ? hexToOklchControls(named.hex) : null;
+  if (namedColor && named) matchedKeywords.push(named.name);
+  const colorHits = Object.entries(COLOR_WORDS)
+    .map(([word, color]) => ({ word, ...color, pos: wordPosition(tokens, word) }))
+    .filter((c) => c.pos >= 0)
+    .sort((a, b) => a.pos - b.pos);
+  matchedKeywords.push(...colorHits.map((c) => c.word));
+  const understood = matchedKeywords.length > 0;
 
   // Fallback deterministically from FNV-1a hash when no lexicon words matched.
   const hash = fnv1aHash(normalized);
@@ -534,17 +596,24 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
 
   // Deterministic offset so similar unmapped prompts still map cleanly & uniquely.
   const hashHue = 20 + ((hash >>> 8) % 310);
+  // Candidate colors in priority order: hex code, color words, then keywords in prompt order.
+  const hueCandidates = [
+    ...(hexColor ? [hexColor.h] : []),
+    ...(namedColor ? [namedColor.h] : []),
+    ...colorHits.map((c) => c.hue),
+    ...keywordHues.sort((a, b) => a.pos - b.pos).map((k) => k.hue),
+  ];
   const primaryHue =
-    explicitHues.length > 0
-      ? averageCircularHues(explicitHues)
-      : matchedKeywords.length > 0
-        ? (base.primaryHue ?? hashHue)
-        : hashHue;
+    hueCandidates[0] ?? (understood ? (base.primaryHue ?? hashHue) : hashHue);
+  // The first clearly different color becomes the accent instead of being averaged in.
+  const accentHue = hueCandidates.find((h) => hueDistance(h, primaryHue) >= MIN_ACCENT_DISTANCE);
 
   const avg = (list: number[], fallback: number) =>
     list.length > 0 ? list.reduce((a, b) => a + b, 0) / list.length : fallback;
 
-  const primaryChroma = clampChroma(avg(chromas, base.primaryChroma ?? 0.16));
+  const primaryChroma = clampChroma(
+    hexColor?.c ?? namedColor?.c ?? colorHits[0]?.chroma ?? avg(chromas, base.primaryChroma ?? 0.16)
+  );
   const neutralTint = clampNeutralTint(avg(tints, base.neutralTint ?? 0.012));
   const radiusBase = snapRadiusBase(avg(radii, base.radiusBase ?? 8));
   const spacingScale = snapSpacingScale(avg(spacings, base.spacingScale ?? 1.0));
@@ -554,10 +623,12 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
   const finalDisplay = displayFont ?? base.displayFont ?? 'Plus Jakarta Sans';
   const finalBody = bodyFont ?? base.bodyFont ?? 'Inter';
   const finalMono = monoFont ?? base.monoFont ?? 'JetBrains Mono';
-  const finalHarmony = harmony ?? base.harmony ?? 'analogous';
+  const finalHarmony = accentHue !== undefined ? 'custom' : (harmony ?? base.harmony ?? 'analogous');
 
   const name = toTitleCase(rawPrompt) || 'Kroma Blend';
-  const summary = `${finalDisplay} + ${finalBody} | Hue ${primaryHue}deg | Radius ${radiusBase}px`;
+  const summary = understood
+    ? `Matched: ${Array.from(new Set(matchedKeywords)).join(', ')}`
+    : "Didn't recognize those words, so here's a surprise theme. Try a mood, a color or a kind of business.";
 
   return {
     config: {
@@ -566,6 +637,7 @@ export function generateThemeFromPrompt(rawPrompt: string): VibeResult {
       primaryChroma,
       neutralTint,
       harmony: finalHarmony,
+      ...(accentHue !== undefined ? { customAccentHue: accentHue } : {}),
       displayFont: finalDisplay,
       bodyFont: finalBody,
       monoFont: finalMono,

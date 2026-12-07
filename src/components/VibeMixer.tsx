@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
 import {
   blendMoods,
@@ -7,6 +7,7 @@ import {
   SAMPLE_VIBES,
   type MoodId,
 } from '../lib/vibeEngine';
+import { fetchAiTheme } from '../lib/aiVibe';
 import { useTokenStore } from '../store/useTokenStore';
 
 export function VibeMixer() {
@@ -15,6 +16,14 @@ export function VibeMixer() {
   const [selectedMoods, setSelectedMoods] = useState<MoodId[]>([]);
   const [promptInput, setPromptInput] = useState('');
   const [statusSummary, setStatusSummary] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
+  // Bumped by every new action, so a slow AI answer can't overwrite a newer choice.
+  const requestId = useRef(0);
+
+  const cancelPending = () => {
+    requestId.current += 1;
+    setThinking(false);
+  };
 
   const handleToggleMood = (id: MoodId) => {
     const exists = selectedMoods.includes(id);
@@ -29,6 +38,7 @@ export function VibeMixer() {
       nextMoods = [...selectedMoods, id];
     }
 
+    cancelPending();
     setSelectedMoods(nextMoods);
 
     if (nextMoods.length > 0) {
@@ -40,13 +50,28 @@ export function VibeMixer() {
     }
   };
 
-  const applyPrompt = (text: string) => {
+  const applyPrompt = async (text: string) => {
     const trimmed = text.trim();
     if (!trimmed) return;
     setSelectedMoods([]);
-    const result = generateThemeFromPrompt(trimmed);
-    updateConfig(result.config);
-    setStatusSummary(result.summary);
+    const id = ++requestId.current;
+    setThinking(true);
+    setStatusSummary('Designing your theme…');
+
+    const ai = await fetchAiTheme(trimmed);
+    if (id !== requestId.current) return;
+    if (ai) {
+      updateConfig(ai.config);
+      setStatusSummary(ai.summary || 'Here’s a theme for that.');
+    } else {
+      // No AI available: use the local keyword engine plus the big color-name list.
+      const lookup = await import('../lib/colorNames').then((m) => m.findNamedColor).catch(() => undefined);
+      if (id !== requestId.current) return;
+      const result = generateThemeFromPrompt(trimmed, lookup);
+      updateConfig(result.config);
+      setStatusSummary(result.summary);
+    }
+    setThinking(false);
   };
 
   const handleSubmitPrompt = (e: React.FormEvent) => {
@@ -60,6 +85,7 @@ export function VibeMixer() {
   };
 
   const handleClear = () => {
+    cancelPending();
     setSelectedMoods([]);
     setPromptInput('');
     setStatusSummary(null);
@@ -105,10 +131,10 @@ export function VibeMixer() {
         />
         <button
           type="submit"
-          disabled={!promptInput.trim()}
+          disabled={!promptInput.trim() || thinking}
           className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-stone-200 dark:border-zinc-700 bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-zinc-200 hover:bg-stone-200/80 dark:hover:bg-zinc-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0"
         >
-          Apply
+          {thinking ? 'Thinking…' : 'Apply'}
         </button>
       </form>
 
@@ -119,6 +145,7 @@ export function VibeMixer() {
             key={sample}
             type="button"
             onClick={() => handleSampleClick(sample)}
+            disabled={thinking}
             className="px-2 py-0.5 text-[11px] rounded-full border border-stone-200/90 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-900/60 text-stone-600 dark:text-zinc-400 hover:text-stone-900 dark:hover:text-zinc-100 hover:border-stone-300 dark:hover:border-zinc-700 transition-colors cursor-pointer"
           >
             {sample}
@@ -162,7 +189,7 @@ export function VibeMixer() {
       </div>
 
       {statusSummary && (
-        <div className="px-2.5 py-1.5 rounded-lg bg-stone-100/80 dark:bg-zinc-900/80 border border-stone-200/80 dark:border-zinc-800 text-[11px] font-mono text-stone-600 dark:text-zinc-400 truncate">
+        <div className="px-2.5 py-1.5 rounded-lg bg-stone-100/80 dark:bg-zinc-900/80 border border-stone-200/80 dark:border-zinc-800 text-[11px] leading-snug text-stone-600 dark:text-zinc-400" role="status">
           {statusSummary}
         </div>
       )}
