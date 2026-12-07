@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeCard } from './Tour';
+import { placeCard } from './tourPlacement';
 
 const card = { width: 320, height: 180 };
 

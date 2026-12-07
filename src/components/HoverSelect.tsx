@@ -65,7 +65,7 @@ export function HoverSelect({
       ) {
         setOpen(false);
         setHighlightedIdx(-1);
-        onPreview(null);
+        onPreviewRef.current(null);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,7 +73,7 @@ export function HoverSelect({
         e.preventDefault();
         setOpen(false);
         setHighlightedIdx(-1);
-        onPreview(null);
+        onPreviewRef.current(null);
         triggerRef.current?.focus();
       }
     };

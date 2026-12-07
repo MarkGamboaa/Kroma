@@ -342,13 +342,14 @@ export function sanitizeConfig(raw: unknown): Partial<ThemeConfig> | null {
   if (HARMONY_MODES.includes(src.harmony as HarmonyMode)) out.harmony = src.harmony as HarmonyMode;
   if (typeof src.name === 'string') {
     // Strip newlines and comment terminators so the name can't break out of export comments.
+    // eslint-disable-next-line no-control-regex -- stripping control characters is the point
     const name = src.name.replace(/[\u0000-\u001f]|\*\//g, '').trim().slice(0, 80);
     if (name) out.name = name;
   }
   // Unlisted fonts are allowed (older links), but only plain family-name characters since they're quoted into CSS.
   for (const key of ['displayFont', 'bodyFont', 'monoFont'] as const) {
     const v = src[key];
-    if (typeof v === 'string' && /^[A-Za-z0-9 \-]{1,64}$/.test(v)) out[key] = v;
+    if (typeof v === 'string' && /^[A-Za-z0-9 -]{1,64}$/.test(v)) out[key] = v;
   }
   return out;
 }

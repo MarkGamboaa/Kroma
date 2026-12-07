@@ -1,12 +1,9 @@
-import { useEffect } from 'react';
-import { ControlSidebar } from './components/ControlSidebar';
-import { ExportModal } from './components/ExportModal';
+import { lazy, Suspense, useEffect } from 'react';
 import { LandingPage } from './components/landing/LandingPage';
-import { PreviewCanvas } from './components/PreviewCanvas';
-import { TopBar } from './components/TopBar';
-import { Tour } from './components/Tour';
 import { updateDynamicFavicon } from './lib/favicon';
 import { useTokenStore } from './store/useTokenStore';
+
+const Workbench = lazy(() => import('./components/Workbench'));
 
 export function App() {
   const view = useTokenStore((s) => s.view);
@@ -24,15 +21,10 @@ export function App() {
   }
 
   return (
-    <div className="h-dvh w-screen overflow-hidden flex flex-col bg-[#FAF9F6] dark:bg-zinc-950 text-stone-900 dark:text-zinc-100 transition-colors">
-      <TopBar />
-      <div className="flex-1 flex min-h-0 overflow-hidden">
-        <ControlSidebar />
-        <PreviewCanvas />
-      </div>
-      <ExportModal />
-      <Tour />
-    </div>
+    // Plain background while the studio chunk loads, so there's no white flash.
+    <Suspense fallback={<div className="h-dvh w-screen bg-[#FAF9F6] dark:bg-zinc-950" />}>
+      <Workbench />
+    </Suspense>
   );
 }
 
