@@ -152,7 +152,7 @@ export function ControlSidebar() {
       </div>
       <div className="flex-1 overflow-y-auto studio-scroll p-4 space-y-6">
         {/* Brand Name */}
-        <section>
+        <section data-tour="brand">
           <div className="flex items-center justify-between mb-2 gap-2">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Pencil className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
@@ -180,7 +180,7 @@ export function ControlSidebar() {
         </section>
 
         {/* Compact Presets Dropdown + Local Saved Themes */}
-        <section>
+        <section data-tour="presets">
           <div className="flex items-center justify-between mb-2 gap-2">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
@@ -468,7 +468,7 @@ export function ControlSidebar() {
         <hr className="border-stone-200 dark:border-zinc-800/80" />
 
         {/* OKLCH Color System */}
-        <section className="space-y-4">
+        <section data-tour="color" className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
               <Palette className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
@@ -611,7 +611,7 @@ export function ControlSidebar() {
         <hr className="border-stone-200 dark:border-zinc-800/80" />
 
         {/* Typography */}
-        <section className="space-y-3.5">
+        <section data-tour="typography" className="space-y-3.5">
           <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
             <Type className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />
             Typography

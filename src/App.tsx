@@ -4,6 +4,7 @@ import { ExportModal } from './components/ExportModal';
 import { LandingPage } from './components/landing/LandingPage';
 import { PreviewCanvas } from './components/PreviewCanvas';
 import { TopBar } from './components/TopBar';
+import { Tour } from './components/Tour';
 import { updateDynamicFavicon } from './lib/favicon';
 import { useTokenStore } from './store/useTokenStore';
 
@@ -30,6 +31,7 @@ export function App() {
         <PreviewCanvas />
       </div>
       <ExportModal />
+      <Tour />
     </div>
   );
 }

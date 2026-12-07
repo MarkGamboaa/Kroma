@@ -189,7 +189,7 @@ export function PreviewCanvas() {
   ]);
 
   return (
-    <main className="flex-1 overflow-y-auto studio-scroll bg-stone-100/80 dark:bg-zinc-950 p-4 sm:p-6 transition-colors">
+    <main data-tour="canvas" className="flex-1 overflow-y-auto studio-scroll bg-stone-100/80 dark:bg-zinc-950 p-4 sm:p-6 transition-colors">
       {previewMode === 'split' ? (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-h-full items-stretch">
           <PreviewPane

@@ -257,6 +257,7 @@ interface TokenStudioState {
   previewMode: PreviewMode;
   activeTab: PreviewTab;
   exportOpen: boolean;
+  tourOpen: boolean;
   sidebarOpen: boolean;
   past: ThemeConfig[];
   setAppTheme: (theme: AppTheme) => void;
@@ -277,6 +278,7 @@ interface TokenStudioState {
   setPreviewMode: (mode: PreviewMode) => void;
   setActiveTab: (tab: PreviewTab) => void;
   setExportOpen: (open: boolean) => void;
+  setTourOpen: (open: boolean) => void;
   setHarmony: (harmony: HarmonyMode) => void;
   randomize: () => void;
 }
@@ -397,6 +399,7 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
   previewMode: 'light',
   activeTab: 'components',
   exportOpen: false,
+  tourOpen: false,
   sidebarOpen: false,
   past: [],
 
@@ -519,6 +522,7 @@ export const useTokenStore = create<TokenStudioState>((set, get) => ({
     }),
 
   setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+  setTourOpen: (tourOpen) => set({ tourOpen }),
   setPreviewOverride: (previewOverride) => set({ previewOverride }),
 
   updateConfig: (patch) =>

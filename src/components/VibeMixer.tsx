@@ -69,7 +69,7 @@ export function VibeMixer() {
     selectedMoods.length > 0 || promptInput.trim().length > 0 || statusSummary !== null;
 
   return (
-    <section className="space-y-3">
+    <section data-tour="blend" className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Sparkles className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />

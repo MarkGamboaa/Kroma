@@ -204,7 +204,7 @@ export function ImagePaletteExtractor() {
   };
 
   return (
-    <section className="space-y-2.5">
+    <section data-tour="extract" className="space-y-2.5">
       <div className="flex items-center justify-between">
         <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500 dark:text-zinc-400 flex items-center gap-1.5">
           <ImagePlus className="w-3.5 h-3.5 text-stone-400 dark:text-zinc-500" />

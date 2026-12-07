@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  CircleHelp,
   ChevronDown,
   Columns2,
   Download,
@@ -47,6 +48,7 @@ export function TopBar() {
     undo,
     past,
     setSidebarOpen,
+    setTourOpen,
     openLanding,
     appTheme,
     toggleAppTheme,
@@ -150,6 +152,7 @@ export function TopBar() {
       {/* Center View Tabs */}
       <nav
         aria-label="Preview views"
+        data-tour="tabs"
         className="order-last w-full overflow-x-auto [scrollbar-width:none] lg:order-none lg:w-auto flex items-center bg-stone-100 dark:bg-zinc-900/90 border border-stone-200 dark:border-zinc-800 rounded-lg p-0.5"
       >
         {TABS.map((tab) => {
@@ -175,7 +178,7 @@ export function TopBar() {
       {/* Right Actions */}
       <div className="flex items-center gap-2">
         {/* Preview Mode Dropdown */}
-        <div ref={previewMenuRef} className="relative">
+        <div ref={previewMenuRef} data-tour="preview-mode" className="relative">
           <button
             type="button"
             onClick={() => setPreviewMenuOpen((o) => !o)}
@@ -236,6 +239,16 @@ export function TopBar() {
 
         <button
           type="button"
+          onClick={() => setTourOpen(true)}
+          title="Show the tour"
+          aria-label="Show the tour"
+          className="h-8 w-8 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <CircleHelp className="w-3.5 h-3.5" />
+        </button>
+
+        <button
+          type="button"
           onClick={undo}
           disabled={!past.length}
           title="Undo (Ctrl+Z)"
@@ -282,6 +295,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={handleShare}
+          data-tour="share"
           aria-label={copiedLink ? 'Link copied' : 'Copy share link'}
           className="h-8 px-2.5 rounded-lg border border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-stone-700 dark:text-zinc-300 hover:text-stone-950 dark:hover:text-white hover:border-stone-300 dark:hover:border-zinc-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
         >
@@ -303,6 +317,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => setExportOpen(true)}
+          data-tour="export"
           className="h-8 px-3 rounded-lg bg-stone-900 dark:bg-zinc-100 text-white dark:text-zinc-950 hover:bg-stone-800 dark:hover:bg-white text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
         >
           <Download className="w-3.5 h-3.5" />
